@@ -1,0 +1,1847 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>As Receitas da São</title>
+<meta name="color-scheme" content="only light">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a14f2e'/%3E%3Cpath d='M24 24c-3-4 3-6 0-10M32 24c-3-4 3-6 0-10M40 24c-3-4 3-6 0-10' stroke='%23fffdf8' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M11 30h42a21 21 0 0 1-42 0z' fill='%23fffdf8'/%3E%3Crect x='22' y='49' width='20' height='4' rx='2' fill='%23fffdf8'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f5f1e9; --surface:#fffdf8; --ink:#2b2621; --muted:#7a7066; --line:#e2d8c8;
+  --accent:#a14f2e; --accent-ink:#fff; --tag:#ede2cf; --tag-ink:#6b4a2e;
+  --shadow:0 1px 2px rgba(60,40,20,.06),0 6px 18px rgba(60,40,20,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom,0px)}
+.serif{font-family:var(--serif)}
+button,input,textarea{font:inherit;color:inherit}
+a{color:inherit}
+[hidden]{display:none!important}
+.muted{color:var(--muted)} .small{font-size:.85rem}
+
+/* Cabeçalho */
+header.top{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.topin{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.brand{font-family:var(--serif);font-size:1.55rem;margin:0 4px 0 0;font-weight:600;letter-spacing:.01em;text-decoration:none}
+.search{flex:1 1 240px;position:relative}
+.search input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--line);border-radius:999px;background:var(--surface);outline:none}
+.search input:focus{border-color:var(--accent)}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:17px;height:17px;stroke:var(--muted)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;border-radius:8px;padding:9px 16px;cursor:pointer;background:none;font-size:.95rem;white-space:nowrap;text-decoration:none}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{border-color:var(--line);background:var(--surface)}
+.btn.ghost:hover{border-color:var(--muted)}
+.btn.danger{color:#b23a2a}
+.btn:disabled{opacity:.6;cursor:wait}
+.menuBtn{display:none;border:1px solid var(--line);background:var(--surface);border-radius:8px;width:40px;height:40px;cursor:pointer;font-size:1.2rem}
+
+/* Estrutura */
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:32px;max-width:1240px;margin:0 auto;padding:24px 24px 60px}
+aside.side{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 100px);overflow:auto}
+.side h4{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600}
+.f{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:.95rem}
+.f:hover{background:var(--tag)}
+.f input{accent-color:var(--accent);margin:0}
+.f span{flex:1}
+.f em{font-style:normal;color:var(--muted);font-size:.8rem}
+.f.zero{opacity:.45}
+.linkbtn{background:none;border:0;padding:4px 8px;color:var(--accent);cursor:pointer;font-size:.88rem}
+.clearall{width:100%;justify-content:center;margin:0 0 22px}
+.clearall:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.clearall:disabled{opacity:.45;cursor:default}
+.sidebox{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.sidebox .btn{width:100%;justify-content:center}
+.scrim{display:none}
+main{min-width:0}
+
+/* Lista */
+.listhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.selbar{position:sticky;top:72px;z-index:20;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:10px 12px;margin-bottom:16px;box-shadow:var(--shadow)}
+.selbar b{margin-right:auto;font-weight:600}
+.selbar .btn{padding:7px 12px;font-size:.88rem}
+.cstarrow{display:inline-flex;gap:0}
+.cstar{background:none;border:0;padding:0 1px;font-size:1.05rem;line-height:1;cursor:pointer;color:#d9cdb8}
+.cstar.on{color:#c98a1b}
+.cstar:hover{transform:scale(1.15)}
+.selmode .cstar{pointer-events:none}
+.ck{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:rgba(255,253,248,.95);border:2px solid var(--muted);display:none;place-items:center;color:#fff;font-size:.85rem;font-weight:700}
+.selmode .ck{display:grid}
+.card.sel{box-shadow:0 0 0 3px var(--accent),var(--shadow)}
+.card.sel .ck{background:var(--accent);border-color:var(--accent)}
+.selmode .card:hover{transform:none}
+.bnote{font-size:.85rem;margin:-6px 0 0}
+.bclr{display:flex;align-items:center;gap:6px;font-weight:400!important;flex-direction:row!important;font-size:.82rem!important;color:var(--muted)}
+.listhead .count{color:var(--muted);font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px}
+.card{display:flex;flex-direction:column;background:var(--surface);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);text-decoration:none;transition:transform .15s;min-width:0}
+.card:hover{transform:translateY(-2px)}
+.thumb{position:relative;aspect-ratio:4/3;background:var(--tag);overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ph{width:100%;height:100%;display:grid;place-items:center;font-family:var(--serif);font-size:3rem;color:var(--tag-ink);opacity:.6}
+.cb{padding:12px 14px 16px;min-width:0}
+.cb h3{margin:4px 0 6px;font-size:1.15rem;line-height:1.25;font-weight:600;overflow-wrap:anywhere}
+.cb p{margin:0;color:var(--muted);font-size:.9rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.lk{font-size:.8rem;color:var(--accent);margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--tag-ink);background:var(--tag);border-radius:4px;padding:2px 7px}
+.empty{padding:60px 20px;text-align:center;color:var(--muted)}
+
+/* Receita */
+.detail{max-width:780px}
+.dtop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+.back{text-decoration:none;color:var(--muted)} .back:hover{color:var(--ink)}
+.dact{display:flex;gap:8px;flex-wrap:wrap}
+.recipe h2{font-size:2.2rem;line-height:1.15;margin:10px 0 8px;font-weight:600;overflow-wrap:anywhere}
+.meta{display:flex;gap:18px;color:var(--muted);font-size:.92rem;margin-bottom:16px;flex-wrap:wrap}
+.srcrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px}
+.btn.srcbtn{flex:0 0 auto;width:auto;height:40px;min-height:40px;max-height:40px;font-size:15px;padding:0 16px;line-height:1}
+.srcsite{color:var(--muted);font-size:.88rem;overflow-wrap:anywhere;min-width:0}
+.tg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 18px}
+.tg button{border:0;background:var(--surface);padding:6px 14px;cursor:pointer;font-size:.88rem}
+.tg button.on{background:var(--accent);color:var(--accent-ink)}
+.hero{margin:0 0 10px;border-radius:12px;overflow:hidden;background:var(--tag);aspect-ratio:16/10;cursor:zoom-in}
+.hero img{width:100%;height:100%;object-fit:cover;display:block}
+.strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px}
+.st{flex:0 0 74px;height:56px;padding:0;border:2px solid transparent;border-radius:7px;overflow:hidden;cursor:pointer;background:none;opacity:.65}
+.st.on{border-color:var(--accent);opacity:1}
+.st img{width:100%;height:100%;object-fit:cover;display:block}
+.lead{font-size:1.2rem;line-height:1.6;font-style:italic;margin:22px 0 28px;padding-left:16px;border-left:3px solid var(--accent)}
+/* Escolha de fotos do site */
+.sprow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.spgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.spgrid:empty{display:none}
+.cand{position:relative;border-radius:8px;overflow:hidden;border:3px solid transparent;cursor:pointer;background:var(--tag);aspect-ratio:4/3;outline:none}
+.cand:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.cand img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .15s}
+.cand input{position:absolute;top:6px;left:6px;width:20px;height:20px;accent-color:var(--accent);margin:0;pointer-events:none}
+.cand.on{border-color:var(--accent)}
+.cand:not(.on) img{opacity:.55}
+.recipe section{margin-top:30px}
+.recipe h3{font-family:var(--serif);font-size:1.35rem;margin:0 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line);font-weight:600}
+.ing{list-style:none;padding:0;margin:0;columns:2 260px;column-gap:32px}
+.ing li{padding:6px 0 6px 22px;position:relative;break-inside:avoid;cursor:pointer}
+.ing li::before{content:"";position:absolute;left:4px;top:15px;width:7px;height:7px;border-radius:50%;background:var(--accent);opacity:.7}
+.ing li.sub{padding-left:0;cursor:default;font-weight:600;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+.ing li.sub::before{display:none}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:4px 0 18px 48px;cursor:pointer}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--tag);color:var(--tag-ink);display:grid;place-items:center;font-family:var(--serif);font-weight:600}
+.ing li.done,.steps li.done{opacity:.4;text-decoration:line-through}
+.hint{font-size:.8rem;color:var(--muted);margin:-4px 0 10px}
+.steps li.sub{counter-increment:none;padding:10px 0 6px;cursor:default;font-weight:600;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.steps li.sub::before{display:none}
+.trnote{font-size:.82rem;color:var(--muted);margin:-8px 0 16px}
+.side h4.mt{margin-top:24px}
+.row2{display:grid;grid-template-columns:1fr 1fr 2fr;gap:12px}
+.tag.veg{background:#dfeccf;color:#3d5a24}
+.tag+.tag{margin-left:4px}
+.mine{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:0 0 18px}
+.stars{display:inline-flex;gap:1px}
+.star{background:none;border:0;padding:0 1px;font-size:1.5rem;line-height:1;cursor:pointer;color:#d9cdb8}
+.star.on{color:#c98a1b}
+.star:hover{transform:scale(1.12)}
+.made{display:inline-flex;align-items:center;gap:7px;font-size:.92rem;cursor:pointer}
+.made input{accent-color:var(--accent);width:18px;height:18px;margin:0}
+.cmeta{display:flex;gap:10px;align-items:center;font-size:.8rem;margin:2px 0 6px;color:var(--muted);flex-wrap:wrap}
+.cstars{color:#c98a1b;letter-spacing:1px}.cstars span{color:#d9cdb8}
+.cmade{color:#3d5a24}
+.ctodo{color:var(--accent)}
+.dact.bottom{margin-top:36px;padding-top:18px;border-top:1px solid var(--line)}
+.choices{display:grid;gap:12px}
+.choice{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:16px 18px;cursor:pointer;font-size:.92rem;color:var(--muted)}
+.choice b{font-size:1.05rem;color:var(--ink);font-weight:600}
+.choice:hover{border-color:var(--accent)}
+footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer .linkbtn{padding:0;font-size:inherit;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+footer .linkbtn:hover{color:var(--accent)}
+@media print{
+  header.top,aside.side,footer,.scrim,.dtop,.dact,.mine,.tg,.trnote,.hero,.strip,.hint,#dMsg,.warn,dialog,#lb,.srcrow .btn{display:none!important}
+  img{display:none!important}
+  body{background:#fff;color:#000}
+  .layout{display:block;padding:0;max-width:none}
+  .ing li.done,.steps li.done{opacity:1;text-decoration:none}
+}
+
+#dMsg{margin:-12px 0 16px}
+
+/* Zona de fotos */
+.drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;background:var(--surface);font-size:.92rem;font-weight:400;transition:border-color .15s,color .15s}
+.drop:hover,.drop.over{border-color:var(--accent);color:var(--accent)}
+.recipe .drop{margin-top:36px}
+
+/* Formulários */
+dialog{border:0;border-radius:14px;padding:0;background:var(--surface);color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 24px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog.narrow{width:min(520px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(20,15,10,.5)}
+.dform{padding:24px 26px;display:flex;flex-direction:column;gap:14px}
+.dform h2{margin:0 0 4px;font-family:var(--serif);font-weight:600}
+.dform>p{margin:-6px 0 0;font-size:.9rem}
+.dform label,.lab{display:flex;flex-direction:column;gap:5px;font-size:.88rem;font-weight:600}
+.dform small{font-weight:400;color:var(--muted)}
+.dform input:not([type=file]),.dform textarea,.dform select{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--bg);font-weight:400;font-size:.95rem;outline:none;width:100%}
+.dform input:focus,.dform textarea:focus{border-color:var(--accent)}
+.dform textarea{resize:vertical;line-height:1.5}
+.row{display:grid;grid-template-columns:1.2fr 1.2fr .8fr .8fr;gap:12px}
+.ephotos{display:flex;flex-wrap:wrap;gap:10px}
+.ephotos:empty{display:none}
+.ep{width:110px;border-radius:8px;overflow:hidden;background:var(--tag);position:relative;border:2px solid transparent}
+.ep.cover{border-color:var(--accent)}
+.ep img{width:100%;height:80px;object-fit:cover;display:block}
+.epb{display:flex;justify-content:space-between;align-items:center;padding:3px 5px;font-size:.75rem;font-weight:400}
+.epb button{border:0;background:none;cursor:pointer;padding:2px 4px;font-size:.75rem;color:var(--accent)}
+.epb button[data-a=rm]{font-size:1rem;color:var(--muted)}
+.busy{font-weight:400;color:var(--muted);font-size:.85rem;min-height:1.2em;margin:0}
+.ferr{color:#b23a2a;font-size:.88rem;margin:0}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px;position:sticky;bottom:-24px;background:var(--surface);padding:12px 0}
+
+/* Visualizador de fotos */
+#lb{position:fixed;inset:0;z-index:60;background:rgba(10,8,6,.92);display:flex;align-items:center;justify-content:center}
+#lb img{max-width:92vw;max-height:86vh;object-fit:contain;border-radius:6px}
+#lb button{position:absolute;background:rgba(255,255,255,.12);border:0;color:#fff;width:46px;height:46px;border-radius:50%;cursor:pointer;font-size:1.4rem}
+#lbClose{top:16px;right:16px} #lbPrev{left:16px} #lbNext{right:16px}
+#lbN{position:absolute;bottom:18px;color:#ddd;font-size:.85rem}
+
+.warn{background:#f3d9c4;color:#5a2d12;padding:10px 24px;font-size:.9rem;text-align:center}
+footer{max-width:1240px;margin:0 auto;padding:0 24px 30px;color:var(--muted);font-size:.78rem}
+
+@media (max-width:820px){
+  .menuBtn{display:inline-grid;place-items:center}
+  .topin{padding:10px 16px}
+  .brand{margin-right:auto}
+  .search{order:5;flex-basis:100%}
+  .layout{grid-template-columns:minmax(0,1fr);padding:16px}
+  aside.side{position:fixed;top:0;left:0;bottom:0;max-height:none;width:min(300px,85vw);background:var(--surface);padding:calc(22px + env(safe-area-inset-top,0px)) 18px 22px;z-index:50;transform:translateX(-105%);transition:transform .2s;box-shadow:var(--shadow)}
+  body.drawer aside.side{transform:none}
+  body.drawer .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:45}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+  .recipe h2{font-size:1.75rem}
+  .row{grid-template-columns:1fr 1fr}
+  .brand{font-size:1.25rem}
+  .row2{grid-template-columns:1fr}
+  .dform{padding:18px 16px}
+  .addTxt{display:none}
+  .btn,.menuBtn{min-height:42px}
+  .btn.srcbtn{min-height:40px}
+}
+</style>
+</head>
+<body>
+<div class="warn" id="warn" hidden>O armazenamento local não está disponível neste navegador: as alterações serão perdidas ao fechar a página. Use “Exportar cópia” para guardá-las.</div>
+<header class="top"><div class="topin">
+  <button class="menuBtn" id="menuBtn" aria-label="Filtros">☰</button>
+  <a class="brand" href="#">As Receitas da São</a>
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Pesquisar por nome, ingrediente ou descrição…" autocomplete="off">
+  </div>
+  <button class="btn primary" id="newBtn"><span aria-hidden="true">＋</span><span class="addTxt">Nova receita</span></button>
+</div></header>
+
+<div class="layout">
+  <aside class="side" id="side">
+    <button class="btn ghost clearall" id="clearF" disabled>Limpar todos os filtros</button>
+    <h4>Dieta</h4>
+    <div id="diets"></div>
+    <h4 class="mt">Tipo de prato</h4>
+    <div id="courses"></div>
+    <h4 class="mt">Tipo de culinária</h4>
+    <div id="filters"></div>
+    <h4 class="mt">Avaliação</h4>
+    <div id="ratings"></div>
+    <h4 class="mt">Já feitas</h4>
+    <div id="mades"></div>
+    <h4 class="mt">Origem</h4>
+    <div id="origins"></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <main>
+    <section id="listView">
+      <div class="listhead"><span class="count" id="count"></span><button class="btn ghost" id="selBtn">Selecionar várias</button></div>
+      <div class="selbar" id="selBar" hidden><b id="selCount">0 selecionadas</b><button class="btn ghost" id="selAll">Selecionar todas as visíveis</button><button class="btn ghost" id="selNone">Desmarcar</button><button class="btn primary" id="selEdit" disabled>Editar em bloco</button><button class="btn ghost danger" id="selDel" disabled>Excluir</button><button class="btn ghost" id="selDone">Concluir</button></div>
+      <div class="grid" id="grid"></div>
+    </section>
+    <section id="detailView" class="detail" hidden></section>
+  </main>
+</div>
+<footer><span>As Receitas da São · versão 3 · dados neste navegador e, se configurado, no GitHub</span><span><button class="linkbtn" id="ghBtn">Sincronização GitHub</button> · <button class="linkbtn" id="expBtn" title="Guarda todas as receitas, com fotos, num arquivo">Exportar cópia</button> · <label class="linkbtn" title="Aceita cópias desta app, da versão anterior, arquivos no formato padrão de receitas (schema.org) e páginas de receita guardadas">Importar<input type="file" id="impFile" accept=".json,.html,.htm,application/json,text/html" hidden></label></span></footer>
+
+<datalist id="cuisineList"></datalist>
+<datalist id="courseList"></datalist>
+
+<dialog id="editor">
+  <form id="ef" class="dform" novalidate>
+    <h2 id="eTitle">Nova receita</h2>
+    <label>Título<input name="title"></label>
+    <div class="row">
+      <label>Tipo de prato<input name="course" list="courseList" placeholder="ex.: Sopa"></label>
+      <label>Tipo de culinária<input name="cuisine" list="cuisineList" placeholder="ex.: Portuguesa"></label>
+      <label>Tempo<input name="time" placeholder="ex.: 40 min"></label>
+      <label>Porções<input name="servings" placeholder="ex.: 4"></label>
+    </div>
+    <div class="row2">
+      <label>Dieta<select name="diet"><option value="">Automático</option><option value="veg">Vegetariana</option><option value="nonveg">Não vegetariana</option></select></label>
+      <label>Autor <small>(opcional)</small><input name="author"></label>
+      <label>Fonte <small>endereço da receita num site (opcional)</small><input name="url" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
+    </div>
+    <label>Sinopse <small>duas ou três frases de apresentação</small><textarea name="synopsis" rows="3"></textarea></label>
+    <label>Ingredientes <small>um por linha; uma linha terminada em “:” vira subtítulo (ex.: “Para o molho:”)</small><textarea name="ingredients" rows="8"></textarea></label>
+    <label>Preparação <small>um passo por linha, numerado automaticamente; uma linha terminada em “:” vira subtítulo</small><textarea name="steps" rows="8"></textarea></label>
+    <div class="lab">Fotos <small>a primeira é a capa, usada na miniatura da lista</small></div>
+    <div class="drop" id="eDrop">📷 Adicionar fotos: toque ou arraste-as para aqui<input type="file" id="eFile" accept="image/*" multiple hidden></div>
+    <button type="button" class="linkbtn" id="eSite" hidden style="align-self:flex-start">Escolher fotos do site da receita</button>
+    <p class="busy" id="eBusy"></p>
+    <div class="ephotos" id="ePhotos"></div>
+    <p class="ferr" id="eErr"></p>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="eCancel">Cancelar</button>
+      <button type="submit" class="btn primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="bulkDlg" class="narrow">
+  <form id="bf" class="dform" novalidate>
+    <h2 id="bTitle">Editar em bloco</h2>
+    <p class="muted bnote">Só os campos que alterar são aplicados às receitas selecionadas; os restantes ficam como estão.</p>
+    <label>Tipo de prato<input name="course" list="courseList" placeholder="não alterar"><span class="bclr"><input type="checkbox" name="courseClr">apagar o tipo de prato</span></label>
+    <label>Tipo de culinária<input name="cuisine" list="cuisineList" placeholder="não alterar"><span class="bclr"><input type="checkbox" name="cuisineClr">apagar o tipo de culinária</span></label>
+    <label>Dieta<select name="diet"><option value="">Não alterar</option><option value="auto">Automático</option><option value="veg">Vegetariana</option><option value="nonveg">Não vegetariana</option></select></label>
+    <label>Avaliação<select name="rating"><option value="">Não alterar</option><option value="0">Sem avaliação</option><option value="1">★</option><option value="2">★★</option><option value="3">★★★</option><option value="4">★★★★</option><option value="5">★★★★★</option></select></label>
+    <label>Estado<select name="state"><option value="">Não alterar</option><option value="made">Já feita</option><option value="todo">A fazer</option><option value="never">Nunca feita</option></select></label>
+    <label>Autor<input name="author" placeholder="não alterar"><span class="bclr"><input type="checkbox" name="authorClr">apagar o autor</span></label>
+    <p class="ferr" id="bErr"></p>
+    <div class="actions"><button type="button" class="btn ghost" id="bCancel">Cancelar</button><button type="submit" class="btn primary" id="bOk">Aplicar</button></div>
+  </form>
+</dialog>
+
+<dialog id="newDlg" class="narrow">
+  <div class="dform">
+    <h2>Nova receita</h2>
+    <div class="choices">
+      <button type="button" class="choice" id="nImport"><b>Importar de site</b><span>Cole o endereço de uma receita; a app importa os dados e traduz automaticamente para português.</span></button>
+      <button type="button" class="choice" id="nWrite"><b>Escrever receita</b><span>Escreva a sua própria receita, com ingredientes, preparação e fotos.</span></button>
+    </div>
+    <div class="actions"><button type="button" class="btn ghost" id="nCancel">Cancelar</button></div>
+  </div>
+</dialog>
+
+<dialog id="linkDlg" class="narrow">
+  <form id="lf" class="dform" novalidate>
+    <h2>Importar de site</h2>
+    <p class="muted">Cole o endereço de uma receita publicada num site. Quando o site publica a receita em formato estruturado, a app importa título, autor, ingredientes e preparação, na língua original e com tradução automática para português.</p>
+    <label>Endereço (URL)<input name="url" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
+    <label>Título <small>preenchido automaticamente a partir do site; pode alterá-lo</small><input name="title" placeholder="ex.: Bolo de laranja da Ana"></label>
+    <p class="busy" id="lStatus"></p>
+    <label>Tipo de culinária <small>se ficar em branco, usa-se a indicada pelo site</small><input name="cuisine" list="cuisineList" placeholder="ex.: Portuguesa"></label>
+    <p class="ferr" id="lErr"></p>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="lCancel">Cancelar</button>
+      <button type="submit" class="btn primary">Importar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="spDlg">
+  <div class="dform">
+    <h2>Fotos do site</h2>
+    <p class="muted" id="spIntro">Escolha as fotos da página que deseja incorporar à receita.</p>
+    <div class="sprow"><button type="button" class="btn ghost" id="spSearch">Procurar fotos no site</button><span class="busy" id="spStatus"></span></div>
+    <div class="spgrid" id="spGrid"></div>
+    <div class="drop" id="spDrop">Também pode colar uma foto copiada no site (Ctrl+V ou ⌘+V), arrastá-la da página do site para aqui ou tocar para escolher um arquivo.<input type="file" id="spFile" accept="image/*" multiple hidden></div>
+    <p class="muted small" style="margin:0">Os navegadores não permitem que a app leia a página diretamente; por isso a procura passa por um serviço intermediário público, que recebe apenas o endereço da receita.</p>
+    <div class="actions"><button type="button" class="btn ghost" id="spSkip">Agora não</button><button type="button" class="btn primary" id="spOk" disabled>Incorporar fotos selecionadas</button></div>
+  </div>
+</dialog>
+
+<div id="lb" hidden>
+  <img id="lbImg" alt="">
+  <button id="lbClose" aria-label="Fechar">×</button>
+  <button id="lbPrev" aria-label="Anterior">‹</button>
+  <button id="lbNext" aria-label="Seguinte">›</button>
+  <span id="lbN"></span>
+</div>
+
+<script>
+(()=>{
+'use strict';
+const BUILD='v3';
+const NOCAT='Sem classificação';
+const $=s=>document.querySelector(s);
+const norm=s=>(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const cat=r=>(r.cuisine||'').trim()||NOCAT;
+const strs=a=>Array.isArray(a)?a.map(x=>String(x??'').trim()).filter(Boolean):[];
+const lines=s=>s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+
+/* ---------- Armazenamento (IndexedDB) ---------- */
+let db=null;
+function openDB(){
+  return new Promise((res,rej)=>{
+    let r; try{ r=indexedDB.open('receitas-app',1); }catch(e){ return rej(e); }
+    r.onupgradeneeded=()=>{const d=r.result;
+      if(!d.objectStoreNames.contains('recipes')) d.createObjectStore('recipes',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('meta')) d.createObjectStore('meta',{keyPath:'key'});};
+    r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);
+  });
+}
+function tx(store,mode,fn){
+  return new Promise((res,rej)=>{
+    const t=db.transaction(store,mode); const rq=fn(t.objectStore(store)); let out;
+    if(rq) rq.onsuccess=()=>{out=rq.result;};
+    t.oncomplete=()=>res(out); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error);
+  });
+}
+const dbPut=async r=>{ if(db){ await tx('recipes','readwrite',s=>s.put(r)); await ghMark(r.id,0); ghSoon(); } };
+const dbDel=async id=>{ if(db){ await tx('recipes','readwrite',s=>s.delete(id)); await ghMark(id,Date.now()); ghSoon(); } };
+const getMeta=async k=>{ if(!db) return null; const v=await tx('meta','readonly',s=>s.get(k)); return v?v.value:null; };
+const setMeta=async(k,v)=>{ if(db) await tx('meta','readwrite',s=>s.put({key:k,value:v})); };
+
+/* ---------- Estado ---------- */
+let recipes=[];
+const idx=new Map();
+const state={q:'',cuisines:new Set(),courses:new Set(),origin:'all',diet:'all',rating:'all',made:'all'};
+let flash='';
+let listScroll=0, curId=null, curLang='pt';
+/* Dieta: indicação manual (r.veg) ou deteção pelos ingredientes, em português, inglês, francês, espanhol e italiano */
+const NONVEG=('carne carnes frango frangos galinha peru pato porco leitao bacon toucinho presunto fiambre chourico chourica linguica salsicha salsichas salame paio alheira '+
+ 'morcela farinheira vitela novilho borrego cordeiro cabrito coelho lombo costeleta costeletas entrecosto picanha bife bifes guanciale pancetta '+
+ 'peixe peixes bacalhau atum salmao sardinha sardinhas anchova anchovas enchova pescada robalo dourada polvo lula lulas choco chocos camarao camaroes '+
+ 'gamba gambas lagosta lagostim mexilhao mexilhoes ameijoa ameijoas vieira vieiras caranguejo marisco mariscos gelatina banha chispe dobrada tripas '+
+ 'figado moela moelas mortadela pepperoni peperoni charque calabresa '+
+ 'chicken beef pork ham sausage sausages lamb veal turkey duck goose mince steak prosciutto salami chorizo anchovy anchovies fish salmon tuna cod '+
+ 'shrimp shrimps prawn prawns crab lobster clam clams mussel mussels squid octopus scallop scallops oyster oysters gelatin gelatine lard meat venison '+
+ 'rabbit sardine sardines mackerel trout halibut haddock '+
+ 'poulet boeuf jambon lardons saucisse agneau veau dinde canard viande poisson saumon thon crevette crevettes moules calamar poulpe anchois '+
+ 'pollo cerdo jamon ternera cordero pescado atun manzo maiale pesce tonno acciughe gamberi salsiccia').split(/\s+/);
+const NONVEG_RE=new RegExp('\\b('+NONVEG.join('|')+')(?:s|es)?\\b');
+const VEG_HINT=/\b(soja|soy|tofu|tempeh|seitan|vegan[ao]?|vegetal|vegetariana?o?|plant[- ]based|jaca|jackfruit)\b/;
+function guessDiet(r){
+  const o=r.orig||{};
+  const lines=[r.title,o.title,...(r.ingredients||[]),...(o.ingredients||[])].map(norm).filter(l=>l&&!VEG_HINT.test(l));
+  if(lines.some(l=>NONVEG_RE.test(l))) return 'nonveg';
+  return (r.ingredients||[]).length?'veg':'';
+}
+const dietIdx=new Map();
+const dietOf=r=>r.veg===true?'veg':r.veg===false?'nonveg':(dietIdx.has(r.id)?dietIdx.get(r.id):guessDiet(r));
+function reindex(r){ dietIdx.set(r.id,guessDiet(r)); const o=r.orig||{}; idx.set(r.id,norm([r.title,r.cuisine,r.course,r.synopsis,r.author,(r.ingredients||[]).join(' '),r.source&&r.source.site,o.title,(o.ingredients||[]).join(' ')].join(' '))); }
+function store(r){ const i=recipes.findIndex(x=>x.id===r.id); if(i>=0) recipes[i]=r; else recipes.push(r); reindex(r); }
+const isLink=r=>!!(r.source&&r.source.url)&&!(r.ingredients||[]).length&&!(r.steps||[]).length;
+function shown(r,lang){ return lang==='or'&&r.orig?{...r,...r.orig}:r; }
+
+const urls=new Map();
+function url(p,kind){const k=p.id+':'+kind; if(!urls.has(k)) urls.set(k,URL.createObjectURL(p[kind])); return urls.get(k);}
+function revokePhoto(p){ for(const kind of ['thumb','full']){const k=p.id+':'+kind; if(urls.has(k)){URL.revokeObjectURL(urls.get(k)); urls.delete(k);}} }
+
+/* Endereços: aceita só http(s); acrescenta https:// quando falta */
+function parseUrl(v){
+  v=String(v||'').trim(); if(!v) return null;
+  if(!/^[a-z][a-z0-9+.-]*:/i.test(v)) v='https://'+v;
+  const u=new URL(v);
+  if(!/^https?:$/.test(u.protocol)||!u.hostname.includes('.')) throw new Error('url');
+  return {site:u.hostname.replace(/^www\./,''),url:u.href};
+}
+function safeSource(s){ try{ return s&&s.url?parseUrl(s.url):null; }catch(e){ return null; } }
+
+/* ---------- Fotos ---------- */
+async function loadImage(file){
+  if('createImageBitmap' in window){ try{ return await createImageBitmap(file,{imageOrientation:'from-image'}); }catch(e){} }
+  return new Promise((res,rej)=>{const u=URL.createObjectURL(file); const i=new Image();
+    i.onload=()=>{URL.revokeObjectURL(u); res(i);}; i.onerror=()=>{URL.revokeObjectURL(u); rej(new Error('decode'));}; i.src=u;});
+}
+function toBlob(img,max,q){
+  const w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+  const s=Math.min(1,max/Math.max(w,h)); const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('encode')),'image/jpeg',q));
+}
+async function makePhoto(file){
+  const img=await loadImage(file);
+  try{ return {id:uid(),full:await toBlob(img,1600,.85),thumb:await toBlob(img,480,.8)}; }
+  finally{ if(img.close) img.close(); }
+}
+const isImg=f=>(f.type||'').startsWith('image/')||/\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name||'');
+async function filesToPhotos(files,busyEl){
+  const list=[...files].filter(isImg), out=[], fails=[];
+  for(let i=0;i<list.length;i++){
+    if(busyEl) busyEl.textContent=`Processando foto ${i+1} de ${list.length}…`;
+    try{ out.push(await makePhoto(list[i])); }catch(e){ fails.push(list[i].name); }
+  }
+  if(busyEl) busyEl.textContent='';
+  if(fails.length) alert('Não foi possível ler: '+fails.join(', ')+'.\nSe forem fotos HEIC do iPhone, converta-as para JPEG ou abra a app no Safari.');
+  return out;
+}
+/* Zona de fotos: toque para escolher ou arraste para soltar */
+function bindDrop(zone,input,onFiles){
+  zone.addEventListener('click',e=>{ if(e.target!==input) input.click(); });
+  input.addEventListener('change',()=>{ const f=[...input.files]; input.value=''; if(f.length) onFiles(f); });
+  zone.addEventListener('dragenter',e=>{ e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragover',e=>{ e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave',e=>{ if(!zone.contains(e.relatedTarget)) zone.classList.remove('over'); });
+  zone.addEventListener('drop',e=>{ e.preventDefault(); e.stopPropagation(); zone.classList.remove('over'); if(e.dataTransfer.files.length) onFiles([...e.dataTransfer.files]); });
+}
+/* Impede que uma foto solta fora da zona substitua a página */
+['dragover','drop'].forEach(n=>window.addEventListener(n,e=>e.preventDefault()));
+
+/* ---------- Lista e filtros ---------- */
+function matchesSearch(r){
+  const q=norm(state.q).trim(); if(!q) return true;
+  const s=idx.get(r.id)||''; return q.split(/\s+/).every(w=>s.includes(w));
+}
+const NOCOURSE='Sem tipo indicado';
+const courseOf=r=>(r.course||'').trim()||NOCOURSE;
+const isSite=r=>!!(r.source&&r.source.url);
+const FACETS={
+  diet:r=>state.diet==='all'||dietOf(r)===state.diet,
+  course:r=>!state.courses.size||state.courses.has(courseOf(r)),
+  cuisine:r=>!state.cuisines.size||state.cuisines.has(cat(r)),
+  rating:r=>{ const n=r.rating||0; return state.rating==='all'||(state.rating==='none'?!n:n>=+state.rating); },
+  made:r=>state.made==='all'||(state.made==='yes'?!!r.made:state.made==='todo'?(!!r.todo&&!r.made):!r.made),
+  origin:r=>state.origin==='all'||(state.origin==='site')===isSite(r)
+};
+const passAll=(r,skip)=>Object.keys(FACETS).every(k=>k===skip||FACETS[k](r));
+const COURSE_SUGGEST=['Entrada','Salada','Sopa','Prato principal','Acompanhamento','Sobremesa','Bolo','Pão','Lanche','Café da manhã','Bebida','Molho'];
+function radioGroup(sel,name,opts,base){
+  const c={}; opts.forEach(([k,,test])=>{ c[k]=base.filter(test).length; });
+  $(sel).innerHTML=opts.map(([k,l])=>`<label class="f${c[k]||k==='all'?'':' zero'}"><input type="radio" name="${name}" value="${k}"${state[name]===k?' checked':''}><span>${l}</span><em>${c[k]}</em></label>`).join('');
+}
+function checkGroup(sel,key,set,of,none,base){
+  const counts=new Map();
+  for(const r of recipes) if(!counts.has(of(r))) counts.set(of(r),0);
+  for(const r of base) counts.set(of(r),counts.get(of(r))+1);
+  for(const c of [...set]) if(!counts.has(c)) set.delete(c);
+  const names=[...counts.keys()].sort((a,b)=>a===none?1:b===none?-1:a.localeCompare(b,'pt-BR'));
+  $(sel).innerHTML=names.length
+    ? names.map(n=>`<label class="f${counts.get(n)?'':' zero'}"><input type="checkbox" data-f="${key}" value="${esc(n)}"${set.has(n)?' checked':''}><span>${esc(n)}</span><em>${counts.get(n)}</em></label>`).join('')
+    : '<p class="muted small">Nenhum ainda.</p>';
+  return names.filter(n=>n!==none);
+}
+function renderFilters(){
+  const found=recipes.filter(matchesSearch);
+  const base=skip=>found.filter(r=>passAll(r,skip));
+  radioGroup('#diets','diet',[['all','Todas',()=>true],['veg','Vegetarianas',r=>dietOf(r)==='veg'],['nonveg','Não vegetarianas',r=>dietOf(r)==='nonveg']],base('diet'));
+  const courses=checkGroup('#courses','courses',state.courses,courseOf,NOCOURSE,base('course'));
+  const cuisines=checkGroup('#filters','cuisines',state.cuisines,cat,NOCAT,base('cuisine'));
+  radioGroup('#ratings','rating',[['all','Todas',()=>true],['5','★★★★★',r=>(r.rating||0)>=5],['4','★★★★ ou mais',r=>(r.rating||0)>=4],['3','★★★ ou mais',r=>(r.rating||0)>=3],['none','Sem avaliação',r=>!r.rating]],base('rating'));
+  radioGroup('#mades','made',[['all','Todas',()=>true],['yes','Já feitas',r=>!!r.made],['todo','A fazer',r=>!!r.todo&&!r.made],['no','Nunca feitas',r=>!r.made]],base('made'));
+  radioGroup('#origins','origin',[['all','Todas',()=>true],['mine','Pessoais',r=>!isSite(r)],['site','De sites',r=>isSite(r)]],base('origin'));
+  $('#clearF').disabled=!state.q.trim()&&!state.cuisines.size&&!state.courses.size&&['diet','rating','made','origin'].every(k=>state[k]==='all');
+  $('#cuisineList').innerHTML=cuisines.map(n=>`<option value="${esc(n)}">`).join('');
+  $('#courseList').innerHTML=[...new Set([...COURSE_SUGGEST,...courses])].map(n=>`<option value="${esc(n)}">`).join('');
+}
+function card(r){
+  const p=r.photos&&r.photos[0];
+  const img=p?`<img src="${url(p,'thumb')}" alt="" loading="lazy">`:`<div class="ph">${esc((r.title||'?').trim().charAt(0).toUpperCase())}</div>`;
+  const lk=r.source?`<div class="lk">🔗 ${esc(r.source.site)}${r.author?` · ${esc(r.author)}`:''}</div>`:'';
+  return `<a class="card${sel.has(r.id)?' sel':''}" data-id="${esc(r.id)}" href="#r/${encodeURIComponent(r.id)}"><div class="thumb">${img}<span class="ck" aria-hidden="true">✓</span></div><div class="cb">${(r.cuisine||'').trim()?`<span class="tag">${esc(r.cuisine)}</span>`:''}${r.course?`<span class="tag">${esc(r.course)}</span>`:''}${dietOf(r)==='veg'?'<span class="tag veg">Vegetariana</span>':''}<h3 class="serif">${esc(r.title)}</h3><div class="cmeta"><span class="cstarrow" role="group" aria-label="Avaliação">${[1,2,3,4,5].map(i=>`<button type="button" class="cstar${i<=(r.rating||0)?' on':''}" data-s="${i}" aria-label="${i} ${i>1?'estrelas':'estrela'}" title="${i} ${i>1?'estrelas':'estrela'}">★</button>`).join('')}</span>${r.made?'<span class="cmade">✓ Já feita</span>':r.todo?'<span class="ctodo">📌 A fazer</span>':''}</div>${r.synopsis?`<p>${esc(r.synopsis)}</p>`:''}${lk}</div></a>`;
+}
+let visible=[];
+function renderList(){
+  const list=visible=recipes.filter(r=>matchesSearch(r)&&passAll(r))
+    .sort((a,b)=>(a.title||'').localeCompare(b.title||'','pt-BR'));
+  $('#count').textContent=`${list.length} ${list.length===1?'receita':'receitas'}`;
+  $('#grid').innerHTML=list.length?list.map(card).join('')
+    :`<div class="empty" style="grid-column:1/-1">${recipes.length?'Nenhuma receita corresponde à pesquisa.':'Ainda não há receitas. Comece por “Nova receita”.'}</div>`;
+}
+function renderAll(){ renderFilters(); renderList(); updateSelBar(); }
+
+/* ---------- Navegação ---------- */
+function route(){
+  const m=location.hash.match(/^#r\/(.+)$/);
+  const r=m&&recipes.find(x=>x.id===decodeURIComponent(m[1]));
+  document.body.classList.remove('drawer');
+  if(r&&selMode) setSelMode(false);
+  if(r){ if(r.id!==curId) curLang='pt'; showDetail(r); } else { curId=null; showList(); }
+}
+function showList(){
+  const wasDetail=!$('#detailView').hidden;
+  $('#detailView').hidden=true; $('#listView').hidden=false;
+  renderAll();
+  if(wasDetail) window.scrollTo(0,listScroll);
+}
+function showDetail(r,keepScroll){
+  if(!$('#listView').hidden) listScroll=window.scrollY;
+  curId=r.id; if(!r.orig) curLang='pt';
+  renderFilters();
+  const v=shown(r,curLang), link=isLink(r), ph=r.photos||[];
+  let gallery='';
+  if(ph.length){
+    gallery=`<figure class="hero"><img id="heroImg" src="${url(ph[0],'full')}" alt="${esc(r.title)}" data-i="0"></figure>`;
+    if(ph.length>1) gallery+=`<div class="strip">${ph.map((p,i)=>`<button class="st${i?'':' on'}" data-i="${i}" aria-label="Foto ${i+1}"><img src="${url(p,'thumb')}" alt=""></button>`).join('')}</div>`;
+  }
+  const ing=(v.ingredients||[]).map(l=>/:\s*$/.test(l)?`<li class="sub">${esc(l.replace(/:\s*$/,''))}</li>`:`<li>${esc(l)}</li>`).join('');
+  const steps=(v.steps||[]).map(s=>/:\s*$/.test(s)?`<li class="sub">${esc(s.replace(/:\s*$/,''))}</li>`:`<li>${esc(s)}</li>`).join('');
+  const meta=[r.author&&`Por ${esc(r.author)}`, r.time&&`Tempo: ${esc(r.time)}`, v.servings&&`Porções: ${esc(v.servings)}`].filter(Boolean).map(x=>`<span>${x}</span>`).join('');
+  const toggle=r.orig?`<div><span class="tg"><button data-l="pt" class="${curLang==='pt'?'on':''}">Português${r.translated?' (tradução automática)':''}</button><button data-l="or" class="${curLang==='or'?'on':''}">Original${r.lang?` (${esc(String(r.lang).toUpperCase())})`:''}</button></span></div>`:'';
+  const trnote=r.translated&&curLang==='pt'?'<p class="trnote">Tradução automática; em caso de dúvida, consulte o original.</p>':'';
+  const src=r.source?`<div class="srcrow"><a class="btn primary srcbtn" href="${esc(r.source.url)}" target="_blank" rel="noopener noreferrer">Abrir receita original ↗</a><span class="srcsite">${esc(r.source.site)}</span></div>`:'';
+  const body=link
+    ? `${v.synopsis?`<p class="lead serif">${esc(v.synopsis)}</p>`:''}`
+    : `${v.synopsis?`<p class="lead serif">${esc(v.synopsis)}</p>`:''}
+       <section><h3>Ingredientes</h3>${ing?`<p class="hint">Toque num ingrediente para marcá-lo.</p><ul class="ing">${ing}</ul>`:'<p class="muted">Sem ingredientes registrados.</p>'}</section>
+       <section><h3>Preparação</h3>${steps?`<ol class="steps">${steps}</ol>`:'<p class="muted">Sem passos registrados.</p>'}</section>`;
+  const el=$('#detailView');
+  const stars=`<span class="stars" role="group" aria-label="Avaliação">${[1,2,3,4,5].map(i=>`<button type="button" class="star${i<=(r.rating||0)?' on':''}" data-s="${i}" aria-label="${i} ${i>1?'estrelas':'estrela'}">★</button>`).join('')}</span>`;
+  el.innerHTML=`<div class="dtop"><a href="#" class="back">← Todas as receitas</a></div>
+  <article class="recipe">
+    ${(r.cuisine||'').trim()?`<span class="tag">${esc(r.cuisine)}</span>`:''}${r.course?`<span class="tag">${esc(r.course)}</span>`:''}${dietOf(r)==='veg'?'<span class="tag veg">Vegetariana</span>':''}
+    <h2 class="serif">${esc(v.title)}</h2>
+    ${meta?`<div class="meta">${meta}</div>`:''}
+    <div class="mine">${stars}<label class="made"><input type="checkbox" id="dMade"${r.made?' checked':''}>Já fiz esta receita</label>${r.made?'':`<label class="made"><input type="checkbox" id="dTodo"${r.todo?' checked':''}>A fazer</label>`}</div>
+    ${toggle}${trnote}${src}
+    ${gallery}
+    ${body}
+    <p class="busy" id="dMsg"></p>
+    <div class="dact bottom"><button class="btn ghost" id="dEdit">Editar</button>${isLink(r)?'<button class="btn ghost" id="dImp">Importar receita do site</button>':''}${canTranslate(r)?'<button class="btn ghost" id="dTr">Traduzir</button>':''}<button class="btn ghost" id="dPrint">Imprimir</button><button class="btn ghost" id="dPdf">Gerar PDF</button><button class="btn ghost danger" id="dDel">Excluir</button></div>
+  </article>`;
+  $('#listView').hidden=true; el.hidden=false; if(!keepScroll) window.scrollTo(0,0);
+  $('#dEdit').onclick=()=>openEditor(r);
+  $('#dPrint').onclick=()=>printRecipe(r,curLang);
+  $('#dPdf').onclick=()=>makePDF(r,curLang);
+  el.querySelectorAll('.star').forEach(b=>b.onclick=()=>{ const n=+b.dataset.s; setFields(r.id,{rating:n===(r.rating||0)?0:n}); });
+  $('#dMade').onchange=e=>setFields(r.id,e.target.checked?{made:true,todo:false}:{made:false});
+  if($('#dTodo')) $('#dTodo').onchange=e=>setFields(r.id,{todo:e.target.checked});
+  if($('#dImp')) $('#dImp').onclick=()=>importFromSite(r.id);
+  if($('#dTr')) $('#dTr').onclick=()=>translateExisting(r.id);
+  if(flash){ $('#dMsg').textContent=flash; flash=''; }
+  $('#dDel').onclick=()=>deleteRecipe(r);
+  el.querySelectorAll('.tg button').forEach(b=>b.onclick=()=>{ curLang=b.dataset.l; showDetail(r,true); });
+  el.querySelectorAll('.st').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i; const h=$('#heroImg'); h.src=url(ph[i],'full'); h.dataset.i=i;
+    el.querySelectorAll('.st').forEach(x=>x.classList.toggle('on',x===b));
+  });
+  if(ph.length) $('#heroImg').onclick=e=>openLB(ph,+e.target.dataset.i);
+  el.querySelectorAll('.ing li:not(.sub), .steps li').forEach(li=>li.onclick=()=>li.classList.toggle('done'));
+}
+async function setFields(id,patch){
+  const cur=recipes.find(x=>x.id===id); if(!cur) return;
+  const r={...cur,...patch,updated:Date.now()};
+  try{ await dbPut(r); }catch(e){ alert('Não foi possível guardar: '+(e&&e.message||e)); return; }
+  store(r); if(curId===id) showDetail(r,true);
+}
+async function addPhotosTo(id,files){
+  const added=await filesToPhotos(files,$('#dBusy')); if(!added.length) return;
+  const cur=recipes.find(x=>x.id===id); if(!cur) return;
+  const r={...cur,photos:[...(cur.photos||[]),...added],updated:Date.now()};
+  try{ await dbPut(r); }catch(err){ added.forEach(revokePhoto); alert('Não foi possível guardar as fotos: '+(err&&err.message||err)); return; }
+  store(r);
+  if(curId===id) showDetail(r,true);
+}
+
+/* ---------- Edição ---------- */
+const editor=$('#editor');
+let editing=null, draft=[];
+function openEditor(r){
+  editing=r||null;
+  const F=$('#ef').elements; $('#ef').reset(); $('#eErr').textContent='';
+  $('#eTitle').textContent=r?'Editar receita':'Nova receita';
+  if(r){
+    F.title.value=r.title||''; F.cuisine.value=r.cuisine||''; F.time.value=r.time||''; F.servings.value=r.servings||'';
+    F.url.value=r.source?r.source.url:''; F.author.value=r.author||''; F.course.value=r.course||'';
+    F.diet.value=r.veg===true?'veg':r.veg===false?'nonveg':'';
+    F.synopsis.value=r.synopsis||''; F.ingredients.value=(r.ingredients||[]).join('\n'); F.steps.value=(r.steps||[]).join('\n');
+  }
+  draft=r?(r.photos||[]).slice():[];
+  renderDraft(); $('#eBusy').textContent=''; autoDietLabel(); updateESite();
+  editor.showModal(); F.title.focus();
+}
+/* Mostra no editor o que a deteção automática conclui */
+function autoDietLabel(){
+  const F=$('#ef').elements;
+  const g=guessDiet({title:F.title.value,ingredients:lines(F.ingredients.value),orig:editing&&editing.orig});
+  F.diet.options[0].textContent='Automático'+(g==='veg'?' (vegetariana)':g==='nonveg'?' (não vegetariana)':'');
+}
+$('#ef').elements.ingredients.addEventListener('input',autoDietLabel);
+/* Fotos do site, a partir do editor: entram nas fotos em edição */
+function eSource(){ try{ return parseUrl($('#ef').elements.url.value); }catch(e){ return null; } }
+function updateESite(){ $('#eSite').hidden=!eSource(); }
+$('#ef').elements.url.addEventListener('input',updateESite);
+$('#eSite').onclick=()=>{ const src=eSource(); if(!src) return;
+  openSitePhotos(null,true,{src,title:$('#ef').elements.title.value.trim(),onDone:ph=>{ draft.push(...ph); renderDraft(); }}); };
+$('#ef').elements.title.addEventListener('change',autoDietLabel);
+function renderDraft(){
+  $('#ePhotos').innerHTML=draft.map((p,i)=>`<div class="ep${i?'':' cover'}"><img src="${url(p,'thumb')}" alt=""><div class="epb">${i?`<button type="button" data-a="cover" data-i="${i}">Tornar capa</button>`:'<span>Capa</span>'}<button type="button" data-a="rm" data-i="${i}" aria-label="Remover foto">×</button></div></div>`).join('');
+}
+$('#ePhotos').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return; const i=+b.dataset.i;
+  if(b.dataset.a==='rm'){ const [p]=draft.splice(i,1); if(!(editing&&(editing.photos||[]).includes(p))) revokePhoto(p); }
+  else if(b.dataset.a==='cover'){ const [p]=draft.splice(i,1); draft.unshift(p); }
+  renderDraft();
+});
+bindDrop($('#eDrop'),$('#eFile'),async files=>{ const add=await filesToPhotos(files,$('#eBusy')); if(add.length){ draft.push(...add); renderDraft(); } });
+function closeEditor(){
+  const keep=new Set(editing?(editing.photos||[]):[]);
+  draft.forEach(p=>{ if(!keep.has(p)) revokePhoto(p); });
+  draft=[]; editor.close();
+}
+$('#eCancel').onclick=closeEditor;
+editor.addEventListener('cancel',e=>{ e.preventDefault(); closeEditor(); });
+$('#ef').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const F=e.target.elements, err=$('#eErr'); err.textContent='';
+  if(!F.title.value.trim()){ err.textContent='Indique um título.'; F.title.focus(); return; }
+  let source=null;
+  try{ source=parseUrl(F.url.value); }catch(x){ err.textContent='O endereço da fonte não é válido (ex.: https://site.com/receita).'; F.url.focus(); return; }
+  const now=Date.now();
+  const r={...(editing||{id:uid(),created:now}),
+    title:F.title.value.trim(), cuisine:F.cuisine.value.trim(), time:F.time.value.trim(), servings:F.servings.value.trim(), author:F.author.value.trim(), course:F.course.value.trim(),
+    synopsis:F.synopsis.value.trim(), ingredients:lines(F.ingredients.value),
+    steps:lines(F.steps.value).map(s=>s.replace(/^\d+\s*[.)–-]\s*/,'')),
+    photos:draft.slice(), updated:now};
+  if(source) r.source=source; else delete r.source;
+  if(F.diet.value==='veg') r.veg=true; else if(F.diet.value==='nonveg') r.veg=false; else delete r.veg;
+  try{ await dbPut(r); }catch(x){ err.textContent='Não foi possível salvar a receita: '+(x&&x.message||x); return; }
+  if(editing) (editing.photos||[]).filter(p=>!draft.includes(p)).forEach(revokePhoto);
+  store(r); draft=[]; editor.close();
+  const h='#r/'+encodeURIComponent(r.id);
+  if(location.hash===h) route(); else location.hash=h;
+});
+async function deleteRecipe(r){
+  if(!confirm(`Excluir “${r.title}”? Esta ação não pode ser desfeita.`)) return;
+  try{ await dbDel(r.id); }catch(err){ alert('Não foi possível excluir: '+(err&&err.message||err)); return; }
+  (r.photos||[]).forEach(revokePhoto); idx.delete(r.id);
+  recipes=recipes.filter(x=>x.id!==r.id); location.hash='';
+}
+
+/* ---------- Estrelas nos cartões e seleção múltipla ---------- */
+const sel=new Set(); let selMode=false;
+function setSelMode(on){
+  selMode=on; if(!on) sel.clear();
+  document.body.classList.toggle('selmode',on);
+  $('#selBar').hidden=!on; $('#selBtn').hidden=on;
+  renderList(); updateSelBar();
+}
+function updateSelBar(){
+  for(const id of [...sel]) if(!recipes.some(r=>r.id===id)) sel.delete(id);
+  const n=sel.size;
+  $('#selCount').textContent=`${n} ${n===1?'selecionada':'selecionadas'}`;
+  $('#selEdit').disabled=$('#selDel').disabled=!n;
+}
+$('#grid').addEventListener('click',async e=>{
+  const st=e.target.closest('.cstar'), c=e.target.closest('.card');
+  if(!c) return;
+  if(selMode){
+    e.preventDefault();
+    const id=c.dataset.id; sel.has(id)?sel.delete(id):sel.add(id);
+    c.classList.toggle('sel',sel.has(id)); updateSelBar(); return;
+  }
+  if(st){
+    e.preventDefault(); e.stopPropagation();
+    const r=recipes.find(x=>x.id===c.dataset.id); if(!r) return;
+    const n=+st.dataset.s, rating=n===(r.rating||0)?0:n;
+    const nr={...r,rating,updated:Date.now()};
+    try{ await dbPut(nr); }catch(err){ alert('Não foi possível guardar: '+(err&&err.message||err)); return; }
+    store(nr); renderAll();
+  }
+});
+$('#selBtn').onclick=()=>setSelMode(true);
+$('#selDone').onclick=()=>setSelMode(false);
+$('#selAll').onclick=()=>{ visible.forEach(r=>sel.add(r.id)); renderList(); updateSelBar(); };
+$('#selNone').onclick=()=>{ sel.clear(); renderList(); updateSelBar(); };
+$('#selDel').onclick=async()=>{
+  const ids=[...sel]; if(!ids.length) return;
+  if(!confirm(`Excluir ${ids.length} ${ids.length===1?'receita':'receitas'}? Esta ação não pode ser desfeita.`)) return;
+  let n=0;
+  for(const id of ids){
+    const r=recipes.find(x=>x.id===id); if(!r) continue;
+    try{ await dbDel(id); (r.photos||[]).forEach(revokePhoto); idx.delete(id); recipes=recipes.filter(x=>x.id!==id); sel.delete(id); n++; }catch(e){}
+  }
+  renderAll(); alert(`${n} ${n===1?'receita excluída':'receitas excluídas'}.`);
+};
+const bulkDlg=$('#bulkDlg');
+$('#selEdit').onclick=()=>{
+  if(!sel.size) return;
+  $('#bf').reset(); $('#bErr').textContent='';
+  $('#bTitle').textContent=`Editar em bloco (${sel.size} ${sel.size===1?'receita':'receitas'})`;
+  bulkDlg.showModal();
+};
+$('#bCancel').onclick=()=>bulkDlg.close();
+$('#bf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const F=e.target.elements, patch={}, del=[];
+  const txtField=(name,clr)=>{ if(F[clr].checked) patch[name]=''; else if(F[name].value.trim()) patch[name]=F[name].value.trim(); };
+  txtField('course','courseClr'); txtField('cuisine','cuisineClr'); txtField('author','authorClr');
+  if(F.diet.value==='veg') patch.veg=true; else if(F.diet.value==='nonveg') patch.veg=false; else if(F.diet.value==='auto') del.push('veg');
+  if(F.rating.value!=='') patch.rating=+F.rating.value;
+  if(F.state.value==='made') Object.assign(patch,{made:true,todo:false});
+  else if(F.state.value==='todo') Object.assign(patch,{made:false,todo:true});
+  else if(F.state.value==='never') Object.assign(patch,{made:false,todo:false});
+  if(!Object.keys(patch).length&&!del.length){ $('#bErr').textContent='Não alterou nenhum campo.'; return; }
+  const ok=$('#bOk'); ok.disabled=true; ok.textContent='Aplicando…';
+  let n=0;
+  try{
+    for(const id of [...sel]){
+      const cur=recipes.find(x=>x.id===id); if(!cur) continue;
+      const r={...cur,...patch,updated:Date.now()}; del.forEach(k=>delete r[k]);
+      try{ await dbPut(r); store(r); n++; }catch(err){ console.warn(err); }
+    }
+  }finally{ ok.disabled=false; ok.textContent='Aplicar'; }
+  bulkDlg.close(); renderAll();
+  alert(`${n} ${n===1?'receita alterada':'receitas alteradas'}.`);
+});
+
+/* ---------- Guardar link ---------- */
+const linkDlg=$('#linkDlg');
+let lfDirty=false, lfTimer=null, lfReq=0, lfPending=null, lfSaving=false;
+const openLinkDlg=()=>{
+  $('#lf').reset(); $('#lErr').textContent=''; $('#lStatus').textContent='';
+  lfDirty=false; lfPending=null; lfReq++; linkDlg.showModal(); $('#lf').elements.url.focus();
+};
+$('#lCancel').onclick=()=>{ lfReq++; linkDlg.close(); };
+$('#lf').elements.title.addEventListener('input',e=>{ lfDirty=!!e.target.value.trim(); });
+$('#lf').elements.url.addEventListener('input',()=>{ clearTimeout(lfTimer); lfTimer=setTimeout(lookupTitle,700); });
+$('#lf').elements.url.addEventListener('change',()=>{ clearTimeout(lfTimer); lookupTitle(); });
+function lookupTitle(){
+  const F=$('#lf').elements; let src=null;
+  try{ src=parseUrl(F.url.value); }catch(e){}
+  if(!src){ $('#lStatus').textContent=''; return null; }
+  if(lfPending&&lfPending.url===src.url) return lfPending.p;
+  const my=++lfReq; $('#lStatus').textContent='Obtendo o título no site…';
+  const p=getPage(src.url).then(html=>{
+    if(my!==lfReq) return;
+    const t=pageTitle(html,src);
+    if(t&&!lfDirty) F.title.value=t;
+    $('#lStatus').textContent=t?'Título obtido do site; pode alterá-lo.':'O site não indica o título; escreva-o.';
+  }).catch(()=>{ if(my===lfReq) $('#lStatus').textContent='Não foi possível ler o site; escreva o título.'; });
+  lfPending={url:src.url,p}; return p;
+}
+$('#lf').addEventListener('submit',async e=>{
+  e.preventDefault(); if(lfSaving) return;
+  const F=e.target.elements, err=$('#lErr'); err.textContent='';
+  let source=null;
+  try{ source=parseUrl(F.url.value); }catch(x){}
+  if(!source){ err.textContent='Indique um endereço válido (ex.: https://site.com/receita).'; F.url.focus(); return; }
+  const sb=e.target.querySelector('button[type=submit]'), st=$('#lStatus');
+  lfSaving=true; sb.disabled=true; lfReq++;
+  let fields=null;
+  try{ fields=await withTimeout(buildFromSite(source,lfDirty?F.title.value.trim():'',m=>{ st.textContent=m; }),120000); }
+  catch(x){ fields=null; }
+  finally{ lfSaving=false; sb.disabled=false; }
+  if(!linkDlg.open) return;
+  const title=(lfDirty&&F.title.value.trim())||(fields&&fields.title)||F.title.value.trim();
+  if(!title){ st.textContent=''; err.textContent='Não foi possível obter o título; escreva-o.'; F.title.focus(); return; }
+  const {warn,...rest}=fields||{};
+  const now=Date.now();
+  const r={id:uid(),created:now,updated:now,time:'',servings:'',synopsis:'',ingredients:[],steps:[],photos:[],...rest,
+    title,cuisine:F.cuisine.value.trim()||rest.cuisine||'',source};
+  try{ await dbPut(r); }catch(x){ err.textContent='Não foi possível salvar: '+(x&&x.message||x); return; }
+  flash=warn||(fields?(r.ingredients.length||r.steps.length?(r.translated?'Receita importada do site e traduzida automaticamente.':'Receita importada do site.'):'O site não publica esta receita em formato estruturado; ela fica guardada como link.'):'Não foi possível ler o site agora; a receita ficou guardada como link. Pode usar “Importar receita do site” mais tarde.');
+  store(r); linkDlg.close(); location.hash='#r/'+encodeURIComponent(r.id);
+  openSitePhotos(r.id,true);
+});
+
+/* ---------- Fotos do site ---------- */
+/* A página é lida diretamente quando o site o permite; caso contrário, por serviços intermediários públicos */
+const PROXIES=[
+  u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+  u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u),
+  u=>'https://corsproxy.io/?url='+encodeURIComponent(u)
+];
+let proxyFirst=-1; /* serviço que funcionou da última vez: é tentado primeiro */
+/* Lê o corpo inteiro dentro do limite de tempo (o download nunca fica pendurado) */
+async function fetchBody(u,kind,ms,outer){
+  const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),ms);
+  const onAbort=()=>ctl.abort();
+  if(outer){ if(outer.aborted) ctl.abort(); else outer.addEventListener('abort',onAbort,{once:true}); }
+  try{
+    const r=await fetch(u,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return kind==='text'?await r.text():await r.blob();
+  }finally{ clearTimeout(tm); if(outer) outer.removeEventListener('abort',onAbort); }
+}
+async function fetchAny(u,kind,outer,minLen=300){
+  const order=PROXIES.map((p,i)=>i);
+  if(proxyFirst>=0){ order.splice(order.indexOf(proxyFirst),1); order.unshift(proxyFirst); }
+  const tries=[{u,i:-1},...order.map(i=>({u:PROXIES[i](u),i}))];
+  let last=null;
+  for(const t of tries){
+    if(outer&&outer.aborted) throw new Error('cancelado');
+    try{
+      const b=await fetchBody(t.u,kind,15000,outer);
+      if(kind==='text'){ if(b.length<minLen) throw new Error('vazio'); }
+      else if(b.size<1000||/^text\//i.test(b.type)) throw new Error('não é imagem');
+      if(t.i>=0) proxyFirst=t.i;
+      return b;
+    }catch(e){ last=e; }
+  }
+  throw last||new Error('fetch');
+}
+const pageCache=new Map();
+function getPage(u){
+  if(!pageCache.has(u)){ const p=fetchAny(u,'text'); pageCache.set(u,p); p.catch(()=>pageCache.delete(u)); }
+  return pageCache.get(u);
+}
+function withTimeout(p,ms){
+  let t; return Promise.race([p,new Promise((_,rej)=>{ t=setTimeout(()=>rej(new Error('tempo esgotado')),ms); })]).finally(()=>clearTimeout(t));
+}
+/* Muitos sites servem as fotos com permissão de leitura: é o caminho mais rápido */
+function corsImage(u,ms){
+  return new Promise((res,rej)=>{
+    const im=new Image(); const t=setTimeout(()=>{ im.onload=im.onerror=null; im.src=''; rej(new Error('tempo')); },ms);
+    im.crossOrigin='anonymous'; im.referrerPolicy='no-referrer';
+    im.onload=()=>{ clearTimeout(t); res(im); }; im.onerror=()=>{ clearTimeout(t); rej(new Error('cors')); };
+    im.src=u;
+  });
+}
+/* Serviço público de imagens (wsrv.nl): devolve a foto com permissão de leitura, já em JPEG */
+const IMG_SERVICE=u=>'https://wsrv.nl/?url='+encodeURIComponent(u)+'&output=jpg&w=1600&we&q=88';
+async function photoFromUrl(u,signal){
+  try{ const im=await corsImage(u,8000); return {id:uid(),full:await toBlob(im,1600,.85),thumb:await toBlob(im,480,.8)}; }
+  catch(e){ if(signal&&signal.aborted) throw e; }
+  try{
+    const b=await fetchBody(IMG_SERVICE(u),'blob',20000,signal);
+    if(b.size>1000&&/^image\//i.test(b.type)) return await makePhoto(b);
+  }catch(e){ if(signal&&signal.aborted) throw e; }
+  return makePhoto(await fetchAny(u,'blob',signal));
+}
+/* Título da receita: dados estruturados da receita, depois og:title, <title> e <h1> */
+function decodeEnt(s){ const ta=document.createElement('textarea'); ta.innerHTML=s; return ta.value; }
+function recipeLd(doc){
+  let found=null;
+  const walk=o=>{
+    if(found||!o||typeof o!=='object') return; if(Array.isArray(o)) return o.forEach(walk);
+    const t=o['@type']; if(t==='Recipe'||(Array.isArray(t)&&t.includes('Recipe'))){ found=o; return; }
+    if(o['@graph']) walk(o['@graph']);
+  };
+  doc.querySelectorAll('script[type="application/ld+json"]').forEach(sc=>{ try{ walk(JSON.parse(sc.textContent)); }catch(e){} });
+  return found;
+}
+const slug=s=>norm(s||'').replace(/[^a-z0-9]/g,'');
+function cleanTitle(t,siteName,host){
+  t=decodeEnt(String(t||'')).replace(/\s+/g,' ').trim(); if(!t) return '';
+  const sn=slug(siteName), hn=slug((host||'').split('.').slice(-2,-1)[0]);
+  for(const sep of [' | ',' - ',' – ',' — ',' · ',' :: ',' » ',' : ']){
+    const i=t.lastIndexOf(sep); if(i<=0) continue;
+    const tail=slug(t.slice(i+sep.length));
+    if(tail&&(tail===sn||(hn&&hn.length>3&&(tail.includes(hn)||hn.includes(tail))))){ t=t.slice(0,i).trim(); break; }
+  }
+  return t;
+}
+function pageTitle(html,src){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const meta=sel=>{ const m=doc.querySelector(sel); return m?m.getAttribute('content'):''; };
+  const ld=recipeLd(doc), site=meta('meta[property="og:site_name"]');
+  const tEl=doc.querySelector('title'), h1=doc.querySelector('h1');
+  for(const c of [ld&&ld.name,meta('meta[property="og:title"]'),meta('meta[name="twitter:title"]'),tEl&&tEl.textContent,h1&&h1.textContent]){
+    const t=cleanTitle(typeof c==='string'?c:'',site,src.site); if(t) return t.slice(0,200);
+  }
+  return '';
+}
+function largestFromSrcset(ss){
+  let best=null,bw=0;
+  ss.split(',').forEach(part=>{ const [u,d]=part.trim().split(/\s+/); const w=parseFloat(d)||1; if(u&&w>=bw){ bw=w; best=u; } });
+  return best;
+}
+function findImages(html,base){
+  const doc=new DOMParser().parseFromString(html,'text/html'), out=[];
+  const add=(u,pri)=>{
+    if(!u) return; u=String(u).trim(); if(!u||u.startsWith('data:')) return;
+    try{
+      const abs=new URL(u,base).href;
+      if(!/^https?:/.test(abs)||/\.svg(\?|#|$)/i.test(abs)) return;
+      if(/(logo|icon|sprite|avatar|pixel|blank|spacer|badge|emoji|gravatar)/i.test(abs)) return;
+      if(!out.some(o=>o.url===abs)) out.push({url:abs,pri});
+    }catch(e){}
+  };
+  doc.querySelectorAll('meta[property="og:image"],meta[property="og:image:url"],meta[property="og:image:secure_url"],meta[name="twitter:image"]').forEach(m=>add(m.getAttribute('content'),0));
+  const imgs=i=>{ if(typeof i==='string') add(i,0); else if(Array.isArray(i)) i.forEach(imgs); else if(i&&i.url) add(i.url,0); };
+  const walk=o=>{
+    if(!o||typeof o!=='object') return; if(Array.isArray(o)) return o.forEach(walk);
+    const t=o['@type']; if((t==='Recipe'||(Array.isArray(t)&&t.includes('Recipe')))&&o.image) imgs(o.image);
+    if(o['@graph']) walk(o['@graph']);
+  };
+  doc.querySelectorAll('script[type="application/ld+json"]').forEach(sc=>{ try{ walk(JSON.parse(sc.textContent)); }catch(e){} });
+  doc.querySelectorAll('img,picture source').forEach(el=>{
+    const ss=el.getAttribute('srcset')||el.getAttribute('data-srcset');
+    add((ss&&largestFromSrcset(ss))||el.getAttribute('data-src')||el.getAttribute('data-lazy-src')||el.getAttribute('data-original')||el.getAttribute('src'),1);
+  });
+  return out.sort((a,b)=>a.pri-b.pri).slice(0,40);
+}
+
+const spDlg=$('#spDlg');
+let sp=null;
+function openSitePhotos(id,auto,opts){
+  const r=id&&recipes.find(x=>x.id===id);
+  const src=(opts&&opts.src)||(r&&r.source); if(!src) return;
+  const title=(opts&&opts.title)||(r&&r.title)||'';
+  sp={id,src,onDone:opts&&opts.onDone,cands:[],busy:false};
+  $('#spIntro').textContent=title?`Escolha as fotos de ${src.site} que deseja incorporar a “${title}”.`:`Escolha as fotos de ${src.site} que deseja incorporar.`;
+  $('#spStatus').textContent=''; $('#spSearch').disabled=false; $('#spSkip').textContent='Agora não';
+  renderCands(); spDlg.showModal();
+  if(auto) searchSite();
+}
+function addCand(c){ if(c.url&&sp.cands.some(x=>x.url===c.url&&!x.dead)) return; sp.cands.push(c); }
+function renderCands(){
+  const g=$('#spGrid'); g.innerHTML='';
+  sp.cands.forEach(c=>{
+    if(c.dead) return;
+    const d=document.createElement('div'); d.className='cand'+(c.on?' on':''); d.tabIndex=0; d.setAttribute('role','checkbox'); d.setAttribute('aria-checked',!!c.on);
+    const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!c.on; cb.tabIndex=-1;
+    const im=document.createElement('img'); im.alt=''; im.referrerPolicy='no-referrer';
+    if(c.photo) im.src=url(c.photo,'thumb');
+    else{
+      im.onerror=()=>{ c.dead=true; d.remove(); updateOk(); };
+      im.onload=()=>{ if(im.naturalWidth<200||im.naturalHeight<150){ c.dead=true; d.remove(); updateOk(); } };
+      im.src=c.url;
+    }
+    const toggle=()=>{ c.on=!c.on; d.classList.toggle('on',c.on); cb.checked=c.on; d.setAttribute('aria-checked',c.on); updateOk(); };
+    d.onclick=toggle;
+    d.onkeydown=e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); toggle(); } };
+    d.append(im,cb); g.appendChild(d);
+  });
+  updateOk();
+}
+function updateOk(){
+  if(!sp) return;
+  const n=sp.cands.filter(c=>c.on&&!c.dead).length, b=$('#spOk');
+  b.disabled=!n||sp.busy;
+  b.textContent=n?`Incorporar ${n} ${n===1?'foto':'fotos'}`:'Incorporar fotos selecionadas';
+}
+async function searchSite(){
+  if(!sp||sp.busy) return;
+  const r={source:sp.src};
+  const st=$('#spStatus'), btn=$('#spSearch'), me=sp;
+  me.busy=true; btn.disabled=true; updateOk();
+  st.textContent='Procurando fotos na página…';
+  try{
+    const found=findImages(await getPage(r.source.url),r.source.url);
+    if(sp!==me) return;
+    found.forEach((f,i)=>addCand({url:f.url,on:i===0&&f.pri===0}));
+    renderCands();
+    st.textContent=found.length?'Toque nas fotos que deseja incorporar.':'Não foram encontradas fotos na página. Pode colá-las ou arrastá-las abaixo.';
+  }catch(e){
+    if(sp===me) st.textContent='Não foi possível ler a página do site. Copie as fotos no site e cole-as aqui (Ctrl+V ou ⌘+V), ou arraste-as.';
+  }finally{ me.busy=false; if(sp===me){ btn.disabled=false; updateOk(); } }
+}
+async function spAddFiles(files){
+  const me=sp; const ph=await filesToPhotos(files,$('#spStatus'));
+  if(sp!==me){ ph.forEach(revokePhoto); return; }
+  ph.forEach(p=>addCand({photo:p,on:true})); if(ph.length) renderCands();
+}
+function spHandleTransfer(dt){
+  if(!dt||!sp) return;
+  const files=[...(dt.files||[])].filter(isImg);
+  if(files.length) return spAddFiles(files);
+  let u=(dt.getData('text/uri-list')||'').split(/\r?\n/).find(l=>l&&!l.startsWith('#'));
+  if(!u){ const h=dt.getData('text/html'); if(h){ const m=new DOMParser().parseFromString(h,'text/html').querySelector('img'); if(m) u=m.getAttribute('src'); } }
+  if(!u) u=(dt.getData('text/plain')||'').trim();
+  if(u&&/^https?:\/\//i.test(u)){ addCand({url:u,on:true}); renderCands(); }
+}
+{
+  const zone=$('#spDrop'), input=$('#spFile');
+  zone.addEventListener('click',e=>{ if(e.target!==input) input.click(); });
+  input.addEventListener('change',()=>{ const f=[...input.files]; input.value=''; if(f.length) spAddFiles(f); });
+  spDlg.addEventListener('dragenter',e=>{ e.preventDefault(); zone.classList.add('over'); });
+  spDlg.addEventListener('dragover',e=>{ e.preventDefault(); zone.classList.add('over'); });
+  spDlg.addEventListener('dragleave',e=>{ if(!spDlg.contains(e.relatedTarget)) zone.classList.remove('over'); });
+  spDlg.addEventListener('drop',e=>{ e.preventDefault(); e.stopPropagation(); zone.classList.remove('over'); spHandleTransfer(e.dataTransfer); });
+  document.addEventListener('paste',e=>{ if(!spDlg.open) return; e.preventDefault(); spHandleTransfer(e.clipboardData); });
+}
+function closeSp(){
+  if(sp) sp.cands.filter(c=>c.photo).forEach(c=>revokePhoto(c.photo));
+  sp=null; spDlg.close();
+}
+function cancelSp(){
+  if(sp&&sp.busy){ sp.cancelled=true; if(sp.ctl) sp.ctl.abort(); }
+  closeSp();
+}
+$('#spSkip').onclick=cancelSp;
+spDlg.addEventListener('cancel',e=>{ e.preventDefault(); cancelSp(); });
+$('#spSearch').onclick=searchSite;
+$('#spOk').onclick=async()=>{
+  if(!sp||sp.busy) return;
+  const chosen=sp.cands.filter(c=>c.on&&!c.dead); if(!chosen.length) return;
+  const me=sp, id=sp.id, st=$('#spStatus');
+  me.busy=true; me.ctl=new AbortController(); updateOk();
+  $('#spSearch').disabled=true; $('#spSkip').textContent='Cancelar';
+  const results=new Array(chosen.length); let done=0, next=0;
+  st.textContent=`Incorporando fotos… 0 de ${chosen.length}`;
+  /* Duas fotos de cada vez; cada uma tem no máximo 60 segundos */
+  const worker=async()=>{
+    while(next<chosen.length&&!me.ctl.signal.aborted){
+      const i=next++, c=chosen[i];
+      try{ results[i]=c.photo?c.photo:await withTimeout(photoFromUrl(c.url,me.ctl.signal),60000); }
+      catch(e){ results[i]=null; c.failed=true; }
+      done++; if(sp===me) st.textContent=`Incorporando fotos… ${done} de ${chosen.length}`;
+    }
+  };
+  await Promise.all([worker(),worker()]);
+  /* Segunda tentativa, uma foto de cada vez, para as que falharam */
+  for(let i=0;i<chosen.length&&!me.ctl.signal.aborted;i++){
+    const c=chosen[i]; if(!c.failed) continue;
+    if(sp===me) st.textContent=`Tentando de novo a foto ${i+1} de ${chosen.length}…`;
+    try{ results[i]=await withTimeout(photoFromUrl(c.url,me.ctl.signal),60000); c.failed=false; }catch(e){}
+  }
+  if(me.cancelled){ results.forEach((p,i)=>{ if(p&&!chosen[i].photo) revokePhoto(p); }); return; }
+  const added=results.filter(Boolean), fails=chosen.filter(c=>c.failed).length;
+  if(added.length&&me.onDone) me.onDone(added);
+  else if(added.length){
+    const cur=recipes.find(x=>x.id===id);
+    if(cur){
+      const r={...cur,photos:[...(cur.photos||[]),...added],updated:Date.now()};
+      try{ await dbPut(r); store(r); }catch(e){ added.forEach(revokePhoto); alert('Não foi possível guardar as fotos: '+(e&&e.message||e)); }
+    }
+  }
+  me.busy=false; $('#spSkip').textContent='Agora não';
+  if(fails){
+    me.cands=me.cands.filter(c=>c.failed||(!c.on&&!c.dead));
+    me.cands.forEach(c=>{ c.failed=false; });
+    renderCands(); $('#spSearch').disabled=false;
+    st.textContent=`${added.length?`${added.length} ${added.length===1?'foto incorporada':'fotos incorporadas'}. `:''}${fails===1?'Uma foto não pôde ser obtida':fails+' fotos não puderam ser obtidas'} do site; tente de novo ou, na página do site, clique na foto com o botão direito, escolha “Copiar imagem” e cole-a aqui.`;
+  }else{
+    me.cands.filter(c=>c.photo&&!added.includes(c.photo)).forEach(c=>revokePhoto(c.photo));
+    sp=null; spDlg.close();
+  }
+  const r=recipes.find(x=>x.id===id); if(r&&curId===id) showDetail(r,true);
+};
+
+/* ---------- Receita estruturada do site e tradução ---------- */
+const CUISINES={portuguese:'Portuguesa',italian:'Italiana',french:'Francesa',spanish:'Espanhola',mexican:'Mexicana',indian:'Indiana',
+  chinese:'Chinesa',japanese:'Japonesa',thai:'Tailandesa',greek:'Grega',american:'Americana',brazilian:'Brasileira',moroccan:'Marroquina',
+  'middle eastern':'Do Oriente Médio',korean:'Coreana',vietnamese:'Vietnamita',mediterranean:'Mediterrânea',lebanese:'Libanesa',turkish:'Turca',
+  german:'Alemã',british:'Britânica',english:'Inglesa',irish:'Irlandesa',asian:'Asiática',african:'Africana',caribbean:'Caribenha',peruvian:'Peruana',
+  argentinian:'Argentina',russian:'Russa',scandinavian:'Escandinava',european:'Europeia',international:'Internacional',fusion:'Fusão',
+  vegan:'Vegana',vegetarian:'Vegetariana',francaise:'Francesa',italiana:'Italiana',italienne:'Italiana',espanola:'Espanhola',espagnole:'Espanhola',
+  portugaise:'Portuguesa',indienne:'Indiana',japonaise:'Japonesa',chinoise:'Chinesa',marocaine:'Marroquina',mexicaine:'Mexicana',grecque:'Grega',
+  libanaise:'Libanesa',asiatique:'Asiática',mediterraneenne:'Mediterrânea',vegetalienne:'Vegana',vegetarienne:'Vegetariana',deutsch:'Alemã'};
+const COURSES={appetizer:'Entrada',appetizers:'Entrada',starter:'Entrada',starters:'Entrada',entrada:'Entrada',entradas:'Entrada',antipasto:'Entrada',antipasti:'Entrada',tapas:'Entrada',aperitivo:'Entrada',
+  salad:'Salada',salads:'Salada',salade:'Salada',salades:'Salada',ensalada:'Salada',insalata:'Salada',salada:'Salada',
+  soup:'Sopa',soups:'Sopa',soupe:'Sopa',soupes:'Sopa',sopa:'Sopa',zuppa:'Sopa',stew:'Prato principal',
+  'main course':'Prato principal','main dish':'Prato principal','main':'Prato principal',mains:'Prato principal',dinner:'Prato principal',lunch:'Prato principal',
+  'plat principal':'Prato principal','plato principal':'Prato principal',secondo:'Prato principal','prato principal':'Prato principal',
+  side:'Acompanhamento','side dish':'Acompanhamento','side dishes':'Acompanhamento',sides:'Acompanhamento',accompagnement:'Acompanhamento',acompanhamento:'Acompanhamento',
+  dessert:'Sobremesa',desserts:'Sobremesa',sobremesa:'Sobremesa',sobremesas:'Sobremesa',postre:'Sobremesa',postres:'Sobremesa',dolce:'Sobremesa',dolci:'Sobremesa',
+  cake:'Bolo',cakes:'Bolo',gateau:'Bolo',bolo:'Bolo',bolos:'Bolo',bread:'Pão',breads:'Pão',pain:'Pão',pan:'Pão',pane:'Pão',pao:'Pão',
+  snack:'Lanche',snacks:'Lanche',lanche:'Lanche',merienda:'Lanche',breakfast:'Café da manhã',brunch:'Café da manhã','petit dejeuner':'Café da manhã',desayuno:'Café da manhã',
+  drink:'Bebida',drinks:'Bebida',beverage:'Bebida',beverages:'Bebida',boisson:'Bebida',boissons:'Bebida',bebida:'Bebida',bebidas:'Bebida',
+  sauce:'Molho',sauces:'Molho',molho:'Molho',molhos:'Molho',cookies:'Biscoitos',biscuits:'Biscoitos',biscoitos:'Biscoitos'};
+const langOf=s=>{ const v=Array.isArray(s)?s[0]:(s&&typeof s==='object'?(s.alternateName||s.name):s); const m=String(v||'').toLowerCase().match(/^[a-z]{2,3}/); return m?m[0]:''; };
+const txt=s=>decodeEnt(String(s??'')).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+function shortSyn(t){
+  if(!t||t.length<=350) return t||'';
+  const cut=t.slice(0,350), i=Math.max(cut.lastIndexOf('. '),cut.lastIndexOf('! '),cut.lastIndexOf('? '));
+  return i>120?cut.slice(0,i+1):cut.replace(/\s+\S*$/,'')+'…';
+}
+function isoDur(s){
+  const m=/^P(?:(\d+)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+)S)?)?$/i.exec(String(s||'').trim());
+  return m?Math.round((+(m[1]||0))*1440+(+(m[2]||0))*60+(+(m[3]||0))+(+(m[4]||0))/60):0;
+}
+function fmtMin(n){ if(!n) return ''; const h=Math.floor(n/60), mi=n%60; return h?(mi?`${h} h ${mi} min`:`${h} h`):`${mi} min`; }
+function ldNames(v){ if(v==null) return []; if(Array.isArray(v)) return v.flatMap(ldNames); if(typeof v==='object') return v.name?[String(v.name)]:[]; return String(v).split(/\s*,\s*/); }
+function ldAuthor(a){ if(!a) return ''; if(Array.isArray(a)) return [...new Set(a.map(ldAuthor).filter(Boolean))].join(', '); if(typeof a==='object') return txt(a.name||''); return txt(a); }
+function ldIngredients(v){ return (Array.isArray(v)?v:(v?[v]:[])).flatMap(x=>typeof x==='string'?x.split(/\r?\n/):(x&&x.text?[x.text]:[])).map(txt).filter(Boolean); }
+function ldSteps(v,out=[]){
+  if(v==null) return out;
+  if(typeof v==='string'){
+    const t=decodeEnt(v);
+    (/<(li|p|br)\b/i.test(t)?t.split(/<\/?(?:li|p|br|ol|ul)[^>]*>/i):t.split(/\r?\n+/)).map(txt).filter(Boolean).forEach(p=>out.push(p));
+    return out;
+  }
+  if(Array.isArray(v)){ v.forEach(x=>ldSteps(x,out)); return out; }
+  if(typeof v==='object'){
+    const t=v['@type'], sec=t==='HowToSection'||(Array.isArray(t)&&t.includes('HowToSection'));
+    if(sec||(!v.text&&v.itemListElement)){ if(v.name) out.push(txt(v.name).replace(/[\s:.]*$/,':')); return ldSteps(v.itemListElement,out); }
+    const s=txt(v.text||v.name||''); if(s) out.push(s);
+  }
+  return out;
+}
+function extractRecipe(html,src){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const meta=sel=>{ const m=doc.querySelector(sel); return m?m.getAttribute('content')||'':''; };
+  const ld=recipeLd(doc);
+  const d={lang:langOf(ld&&ld.inLanguage)||langOf(doc.documentElement.getAttribute('lang'))||langOf(meta('meta[property="og:locale"]')),
+    author:ldAuthor(ld&&ld.author)||txt(meta('meta[name="author"]')), title:pageTitle(html,src),
+    synopsis:'',ingredients:[],steps:[],time:'',servings:'',cuisine:'',course:[]};
+  if(!ld){ d.synopsis=shortSyn(txt(meta('meta[property="og:description"]')||meta('meta[name="description"]'))); return d; }
+  d.title=cleanTitle(txt(ld.name),'',src.site)||d.title;
+  d.synopsis=shortSyn(txt(ld.description));
+  d.ingredients=ldIngredients(ld.recipeIngredient||ld.ingredients);
+  d.steps=ldSteps(ld.recipeInstructions);
+  d.time=fmtMin(isoDur(ld.totalTime)||(isoDur(ld.prepTime)+isoDur(ld.cookTime)));
+  const y=[].concat(ld.recipeYield||[]).map(txt).filter(Boolean); d.servings=y.find(x=>/\p{L}/u.test(x))||y[0]||'';
+  d.cuisine=ldNames(ld.recipeCuisine).map(txt).filter(Boolean)[0]||'';
+  d.course=ldNames(ld.recipeCategory).map(txt).filter(Boolean);
+  const dietTxt=norm([].concat(ld.suitableForDiet||[],ld.keywords||[],ld.recipeCategory||[]).map(x=>typeof x==='string'?x:(x&&(x['@id']||x.name))||'').join(' '));
+  if(/vegan|vegetarian|vegetarien|vegetalien/.test(dietTxt)) d.veg=true;
+  return d;
+}
+
+/* Tradução automática: tradutor do próprio navegador (quando existe), depois Google Tradutor e MyMemory */
+async function gtxOne(q,src){
+  const u='https://translate.googleapis.com/translate_a/single?client=gtx&sl='+(src||'auto')+'&tl=pt&dt=t&q='+encodeURIComponent(q);
+  const d=JSON.parse(await fetchAny(u,'text',null,2));
+  return {text:(d[0]||[]).map(x=>(x&&x[0])||'').join(''),lang:typeof d[2]==='string'?d[2]:''};
+}
+async function gtx(texts,src){
+  const pos=[],items=[];
+  texts.forEach((t,i)=>{ const v=String(t||'').replace(/\s+/g,' ').trim(); if(v){ pos.push(i); items.push(v); } });
+  const out=texts.slice(); let det=src||'';
+  for(let i=0;i<items.length;){
+    let j=i,len=0;
+    while(j<items.length&&(j===i||len+encodeURIComponent(items[j]).length+3<4500)){ len+=encodeURIComponent(items[j]).length+3; j++; }
+    const group=items.slice(i,j), res=await gtxOne(group.join('\n'),src);
+    let parts=res.text.split('\n');
+    if(parts.length!==group.length){ parts=[]; for(const g of group) parts.push((await gtxOne(g,src)).text); }
+    parts.forEach((p,k)=>{ out[pos[i+k]]=p.trim()||items[i+k]; });
+    if(res.lang) det=res.lang;
+    i=j;
+  }
+  return {out,lang:det};
+}
+function splitLen(t,n){
+  const out=[]; let cur='';
+  for(const s of t.split(/(?<=[.!?;])\s+/)){ if((cur+' '+s).trim().length>n&&cur){ out.push(cur); cur=s; } else cur=(cur+' '+s).trim(); }
+  if(cur) out.push(cur);
+  return out.flatMap(p=>p.length>n?p.match(new RegExp('.{1,'+n+'}(\\s|$)','g'))||[p]:[p]);
+}
+async function myMemory(texts,src){
+  const out=texts.slice();
+  for(let i=0;i<texts.length;i++){
+    const t=String(texts[i]||'').trim(); if(!t) continue;
+    const tr=[];
+    for(const p of splitLen(t,450)){
+      const d=JSON.parse(await fetchBody(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(p)}&langpair=${src}|pt-BR`,'text',15000));
+      if(+d.responseStatus!==200) throw new Error(d.responseDetails||'MyMemory');
+      tr.push(decodeEnt(d.responseData.translatedText||''));
+    }
+    out[i]=tr.join(' ');
+  }
+  return {out,lang:src};
+}
+let builtinTr=true; /* desativado na sessão se o tradutor do navegador não responder */
+async function translateTexts(texts,src){
+  src=langOf(src);
+  if(src==='pt') return {out:texts.slice(),lang:'pt'};
+  if(src&&builtinTr&&'Translator' in self){
+    try{
+      /* O tradutor do navegador pode não responder: tudo tem limite de tempo */
+      if(await withTimeout(Translator.availability({sourceLanguage:src,targetLanguage:'pt'}),3000)==='available'){
+        const tr=await withTimeout(Translator.create({sourceLanguage:src,targetLanguage:'pt'}),10000), out=[];
+        for(const t of texts) out.push(t&&String(t).trim()?await withTimeout(tr.translate(String(t)),15000):t);
+        return {out,lang:src};
+      }
+    }catch(e){ if(/tempo/.test(e&&e.message)) builtinTr=false; }
+  }
+  try{ return await gtx(texts,src); }catch(e){}
+  if(src) return await myMemory(texts,src);
+  throw new Error('tradução indisponível');
+}
+async function translateRecipe(o,lang,extra={}){
+  const ing=o.ingredients||[], st=o.steps||[];
+  const isSub=l=>/:\s*$/.test(l), strip=l=>l.replace(/:\s*$/,'');
+  const texts=[o.title||'',o.synopsis||'',(extra.servings&&/\p{L}/u.test(extra.servings))?extra.servings:'',extra.cuisine||'',extra.course||'',...ing.map(strip),...st.map(strip)];
+  const {out,lang:dl}=await translateTexts(texts,lang);
+  const back=(arr,off)=>arr.map((l,i)=>{ const t=out[off+i]||strip(l); return isSub(l)?t.replace(/[\s.:;]+$/,'')+':':t; });
+  return {lang:dl||lang,title:out[0]||o.title,synopsis:out[1]||'',servings:out[2]||'',cuisine:out[3]||'',course:out[4]||'',ingredients:back(ing,5),steps:back(st,5+ing.length)};
+}
+async function buildFromSite(src,userTitle,say){
+  say&&say('Lendo a receita no site…');
+  const d=extractRecipe(await getPage(src.url),src);
+  const mapped=d.cuisine&&CUISINES[norm(d.cuisine)];
+  const mc=d.course.map(c=>COURSES[norm(c)]).find(Boolean)||'', rawCourse=d.course[0]||'';
+  const orig={title:d.title||userTitle,synopsis:d.synopsis,ingredients:d.ingredients,steps:d.steps,servings:d.servings};
+  const f={...(d.veg?{veg:true}:{}),author:d.author,time:d.time,servings:d.servings,title:userTitle||d.title,synopsis:d.synopsis,ingredients:d.ingredients,steps:d.steps,cuisine:mapped||'',course:mc};
+  const asIs=()=>{ if(!mapped) f.cuisine=cap(d.cuisine); if(!mc) f.course=cap(rawCourse); f.lang='pt'; return f; };
+  if(d.lang==='pt') return asIs();
+  say&&say(d.ingredients.length||d.steps.length?'Traduzindo a receita para português…':'Traduzindo o título…');
+  try{
+    const tr=await translateRecipe(orig,d.lang,{servings:d.servings,cuisine:mapped?'':d.cuisine,course:mc?'':rawCourse});
+    if(/^pt/.test(tr.lang||'')) return asIs();
+    Object.assign(f,{title:userTitle||tr.title,synopsis:tr.synopsis,ingredients:tr.ingredients,steps:tr.steps,servings:tr.servings||d.servings,
+      orig,lang:tr.lang||d.lang,translated:true});
+    if(!mapped) f.cuisine=cap(tr.cuisine||d.cuisine);
+    if(!mc) f.course=cap(tr.course||rawCourse);
+  }catch(e){
+    if(!mapped) f.cuisine=cap(d.cuisine);
+    if(!mc) f.course=cap(rawCourse);
+    f.lang=d.lang||'auto';
+    f.warn='Não foi possível traduzir a receita agora; ela ficou na língua original. Use “Traduzir” mais tarde.';
+  }
+  return f;
+}
+const canTranslate=r=>!r.orig&&!!r.lang&&!/^pt/.test(r.lang)&&!!(r.title||(r.ingredients||[]).length);
+async function importFromSite(id){
+  const r0=recipes.find(x=>x.id===id); if(!r0||!r0.source) return;
+  const msg=$('#dMsg'), b=$('#dImp'); if(b) b.disabled=true;
+  try{
+    const {warn,...f}=await withTimeout(buildFromSite(r0.source,'',t=>{ if(curId===id) msg.textContent=t; }),120000);
+    if(!f.ingredients.length&&!f.steps.length){ if(curId===id) msg.textContent='O site não publica esta receita em formato estruturado; ela continua disponível pelo link.'; return; }
+    const cur=recipes.find(x=>x.id===id)||r0;
+    const keepTitle=cur.title&&!(f.orig&&cur.title===f.orig.title);
+    const r={...cur,...f,title:keepTitle?cur.title:f.title,cuisine:(cur.cuisine&&cur.cuisine!=='Links')?cur.cuisine:(f.cuisine||cur.cuisine),
+      author:cur.author||f.author,course:cur.course||f.course||'',updated:Date.now()};
+    await dbPut(r); store(r);
+    flash=warn||(r.translated?'Receita importada do site e traduzida automaticamente.':'Receita importada do site.');
+    if(curId===id) showDetail(r,true);
+  }catch(e){ if(curId===id) msg.textContent='Não foi possível ler a receita no site. Tente de novo mais tarde.'; }
+  finally{ const b2=$('#dImp'); if(b2) b2.disabled=false; }
+}
+async function translateExisting(id){
+  const r0=recipes.find(x=>x.id===id); if(!r0) return;
+  const msg=$('#dMsg'), b=$('#dTr'); if(b) b.disabled=true; msg.textContent='Traduzindo para português…';
+  try{
+    const orig={title:r0.title,synopsis:r0.synopsis||'',ingredients:r0.ingredients||[],steps:r0.steps||[],servings:r0.servings||''};
+    const tr=await withTimeout(translateRecipe(orig,r0.lang==='auto'?'':r0.lang,{servings:r0.servings}),120000);
+    const cur=recipes.find(x=>x.id===id)||r0;
+    const r=/^pt/.test(tr.lang||'')?{...cur,lang:'pt'}
+      :{...cur,title:tr.title,synopsis:tr.synopsis,ingredients:tr.ingredients,steps:tr.steps,servings:tr.servings||cur.servings,orig,lang:tr.lang,translated:true,updated:Date.now()};
+    await dbPut(r); store(r);
+    flash=r.translated?'Receita traduzida automaticamente.':'A receita já está em português.';
+    if(curId===id) showDetail(r,true);
+  }catch(e){ if(curId===id) msg.textContent='Não foi possível traduzir agora. Tente de novo mais tarde.'; const b2=$('#dTr'); if(b2) b2.disabled=false; }
+}
+
+/* ---------- PDF da receita completa (gerado na própria app, sem serviços externos) ---------- */
+const pad4=n=>String(n).padStart(4,'0');
+const PDF_W={"helv":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,350,556,350,222,556,333,1000,556,556,333,1000,667,333,1000,350,611,350,350,222,222,333,333,350,556,1000,333,1000,500,333,944,350,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],"helvB":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,350,556,350,278,556,500,1000,556,556,333,1000,667,333,1000,350,611,350,350,278,278,500,500,350,556,1000,333,1000,556,333,944,350,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556],"times":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,250,333,408,500,500,833,778,180,333,333,500,564,250,333,250,278,500,500,500,500,500,500,500,500,500,500,278,278,564,564,564,444,921,722,667,667,722,611,556,722,722,333,389,722,611,889,722,722,556,722,667,556,611,722,722,944,722,722,611,333,278,333,469,500,333,444,500,444,500,444,333,500,500,278,278,500,278,778,500,500,500,500,333,389,278,500,500,722,500,500,444,480,200,480,541,350,500,350,333,500,444,1000,500,500,333,1000,556,333,889,350,611,350,350,333,333,444,444,350,500,1000,333,980,389,333,722,350,444,722,250,333,500,500,500,500,200,500,333,760,276,500,564,333,760,333,400,564,300,300,333,500,453,250,333,300,310,500,750,750,750,444,722,722,722,722,722,722,889,667,611,611,611,611,333,333,333,333,722,722,722,722,722,722,722,564,722,722,722,722,722,722,556,500,444,444,444,444,444,444,667,444,444,444,444,444,278,278,278,278,500,500,500,500,500,500,500,564,500,500,500,500,500,500,500,500],"timesB":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,250,333,555,500,500,1000,833,278,333,333,500,570,250,333,250,278,500,500,500,500,500,500,500,500,500,500,333,333,570,570,570,500,930,722,667,722,722,667,611,778,778,389,500,778,667,944,722,778,611,778,722,556,667,722,722,1000,722,722,667,333,278,333,581,500,333,500,556,444,556,444,333,500,556,278,333,556,278,833,556,500,556,556,444,389,333,556,500,722,500,500,444,394,220,394,520,350,500,350,333,500,500,1000,500,500,333,1000,556,333,1000,350,667,350,350,333,333,500,500,350,500,1000,333,1000,389,333,722,350,444,722,250,333,500,500,500,500,220,500,333,747,300,500,570,333,747,333,400,570,300,300,333,556,540,250,333,300,330,500,750,750,750,500,722,722,722,722,722,722,1000,722,667,667,667,667,389,389,389,389,722,722,778,778,778,778,778,570,778,722,722,722,722,722,611,556,500,500,500,500,500,500,722,444,444,444,444,444,278,278,278,278,500,556,500,500,500,500,500,570,500,556,556,556,556,500,556,500],"timesI":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,250,333,420,500,500,833,778,214,333,333,500,675,250,333,250,278,500,500,500,500,500,500,500,500,500,500,333,333,675,675,675,500,920,611,611,667,722,611,611,722,722,333,444,667,556,833,667,722,611,722,611,500,556,722,611,833,611,556,556,389,278,389,422,500,333,500,500,444,500,444,278,500,500,278,278,444,278,722,500,500,500,500,389,389,278,500,444,667,444,444,389,400,275,400,541,350,500,350,333,500,556,889,500,500,333,1000,500,333,944,350,556,350,350,333,333,556,556,350,500,889,333,980,389,333,667,350,389,556,250,389,500,500,500,500,275,500,333,760,276,500,675,333,760,333,400,675,300,300,333,500,523,250,333,300,310,500,750,750,750,500,611,611,611,611,611,611,889,667,611,611,611,611,333,333,333,333,722,667,722,722,722,722,722,675,722,722,722,722,722,556,611,500,500,500,500,500,500,500,667,444,444,444,444,444,278,278,278,278,500,500,500,500,500,500,500,675,500,500,500,500,500,444,500,444]};
+const WIN={0x20AC:128,0x201A:130,0x0192:131,0x201E:132,0x2026:133,0x2020:134,0x2021:135,0x02C6:136,0x2030:137,0x0160:138,0x2039:139,0x0152:140,0x017D:142,
+  0x2018:145,0x2019:146,0x201C:147,0x201D:148,0x2022:149,0x2013:150,0x2014:151,0x02DC:152,0x2122:153,0x0161:154,0x203A:155,0x0153:156,0x017E:158,0x0178:159};
+function winBytes(s){
+  const out=[];
+  for(const ch of String(s??'').normalize('NFC')){
+    const c=ch.codePointAt(0);
+    if(c>=32&&c<127) out.push(c);
+    else if(c>=0xA0&&c<=0xFF) out.push(c);
+    else if(WIN[c]) out.push(WIN[c]);
+    else if(c===9||c===10||c===13) out.push(32);
+    else if(c===0x2212) out.push(45);
+    else{ const b=ch.normalize('NFD').codePointAt(0); out.push(b>=32&&b<127?b:63); }
+  }
+  return out;
+}
+const utf16hex=s=>'FEFF'+[...String(s)].map(ch=>{ const c=ch.codePointAt(0); if(c>0xFFFF){ const v=c-0x10000; return ((0xD800+(v>>10)).toString(16)+(0xDC00+(v&1023)).toString(16)).toUpperCase(); } return c.toString(16).padStart(4,'0').toUpperCase(); }).join('');
+async function jpegFor(blob,max){
+  const img=await loadImage(blob);
+  try{
+    const w=img.naturalWidth||img.width, h=img.naturalHeight||img.height, s=Math.min(1,max/Math.max(w,h));
+    const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s));
+    const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height); ctx.drawImage(img,0,0,c.width,c.height);
+    const b=await new Promise((res,rej)=>c.toBlob(x=>x?res(x):rej(new Error('jpeg')),'image/jpeg',.86));
+    return {w:c.width,h:c.height,bytes:new Uint8Array(await b.arrayBuffer())};
+  }finally{ if(img.close) img.close(); }
+}
+async function buildPDF(r,lang){
+  const v=shown(r,lang);
+  const PW=595.28, PH=841.89, M=56, CW=PW-2*M, BOTTOM=M+24;
+  const FW={F1:PDF_W.helv,F2:PDF_W.helvB,F3:PDF_W.times,F4:PDF_W.timesB,F5:PDF_W.timesI,F6:PDF_W.helv};
+  const FONTS={F1:'Helvetica',F2:'Helvetica-Bold',F3:'Times-Roman',F4:'Times-Bold',F5:'Times-Italic',F6:'Helvetica-Oblique'};
+  const INK=[43,38,33], MUTED=[122,112,102], ACCENT=[161,79,46], LINE=[226,216,200], GOLD=[201,138,27], PALE=[217,205,184];
+  const pages=[]; let ops, links, y;
+  const newPage=()=>{ ops=[]; links=[]; pages.push({ops,links}); y=PH-M; };
+  const room=h=>{ if(y-h<BOTTOM) newPage(); };
+  const tw=(s,f,sz,sp=0)=>{ const b=winBytes(s); return b.reduce((a,c)=>a+FW[f][c],0)*sz/1000+sp*b.length; };
+  const hex=s=>winBytes(s).map(b=>b.toString(16).padStart(2,'0')).join('');
+  const rgb=c=>c.map(n=>(n/255).toFixed(3)).join(' ');
+  const text=(s,x,yy,f,sz,col=INK,sp=0)=>ops.push(`BT ${rgb(col)} rg /${f} ${sz} Tf ${sp} Tc ${x.toFixed(2)} ${yy.toFixed(2)} Td <${hex(s)}> Tj ET`);
+  const wrap=(s,f,sz,width)=>{
+    const out=[]; let cur='';
+    for(const w of String(s??'').split(/\s+/).filter(Boolean)){
+      const t=cur?cur+' '+w:w;
+      if(!cur||tw(t,f,sz)<=width) cur=t; else{ out.push(cur); cur=w; }
+    }
+    if(cur) out.push(cur); return out;
+  };
+  const para=(s,f,sz,{x=M,width=CW,lead=sz*1.38,col=INK,after=0}={})=>{
+    for(const ln of wrap(s,f,sz,width)){ room(lead); y-=lead; text(ln,x,y,f,sz,col); }
+    y-=after;
+  };
+  const rule=(x1,x2,yy,col=LINE,wd=.8)=>ops.push(`${rgb(col)} RG ${wd} w ${x1.toFixed(2)} ${yy.toFixed(2)} m ${x2.toFixed(2)} ${yy.toFixed(2)} l S`);
+  const star=(cx,cy,R,col)=>{
+    const pts=[]; for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rr=i%2?R*0.45:R; pts.push([cx+rr*Math.cos(a),cy-rr*Math.sin(a)]); }
+    ops.push(`${rgb(col)} rg ${pts.map((p,i)=>`${p[0].toFixed(2)} ${p[1].toFixed(2)} ${i?'l':'m'}`).join(' ')} h f`);
+  };
+  const images=[];
+  const placeImage=(im,x,yy,w,h)=>{ const name='Im'+(images.length+1); images.push({...im,name}); ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${yy.toFixed(2)} cm /${name} Do Q`); };
+
+  newPage();
+  /* Linha de classificação */
+  const kick=[r.num?`Nº ${pad4(r.num)}`:'',r.cuisine,r.course,dietOf(r)==='veg'?'Vegetariana':''].filter(Boolean).join('  ·  ').toUpperCase();
+  if(kick){ y-=9; text(kick,M,y,'F2',8,ACCENT,.6); y-=8; }
+  /* Título */
+  for(const ln of wrap(v.title,'F4',24,CW)){ room(29); y-=29; text(ln,M,y,'F4',24,INK); }
+  y-=4;
+  const meta=[r.author&&`Por ${r.author}`,r.time&&`Tempo: ${r.time}`,v.servings&&`Porções: ${v.servings}`].filter(Boolean).join('   ·   ');
+  if(meta) para(meta,'F1',9.5,{col:MUTED,after:2});
+  /* Avaliação e estado */
+  if(r.rating||r.made||r.todo){
+    room(18); y-=15; let x=M;
+    if(r.rating){ for(let i=1;i<=5;i++){ star(x+5.5,y+3.2,5.6,i<=r.rating?GOLD:PALE); x+=12.5; } x+=8; }
+    const st=r.made?'Já feita':r.todo?'A fazer':'';
+    if(st) text(st,x,y,'F1',9.5,MUTED);
+    y-=2;
+  }
+  /* Fonte */
+  if(r.source){
+    const label=`Fonte: ${r.source.site} — ${r.source.url}`;
+    const ls=wrap(label,'F1',8.5,CW); const top=y;
+    for(const ln of ls){ room(12); y-=12; text(ln,M,y,'F1',8.5,MUTED); links.push([M,y-3,M+tw(ln,'F1',8.5),y+9,r.source.url]); }
+    if(r.translated) para(lang==='or'?'Texto original.':'Tradução automática do original'+(r.lang?` (${String(r.lang).toUpperCase()})`:'')+'.','F6',8.5,{col:MUTED,lead:12});
+  }
+  y-=10;
+  /* Foto principal */
+  const photos=r.photos||[];
+  const ims=[]; for(const p of photos){ try{ ims.push(await jpegFor(p.full,1400)); }catch(e){} }
+  if(ims.length){
+    const im=ims[0]; let w=CW, h=w*im.h/im.w; if(h>300){ h=300; w=h*im.w/im.h; }
+    room(h+6); y-=h; placeImage(im,M+(CW-w)/2,y,w,h); y-=14;
+  }
+  /* Sinopse */
+  if(v.synopsis){
+    const ls=wrap(v.synopsis,'F5',12.5,CW-16), lead=17.5;
+    if(ls.length*lead<PH-2*M) room(ls.length*lead+4);
+    const top=y; for(const ln of ls){ room(lead); y-=lead; text(ln,M+16,y,'F5',12.5,INK); }
+    if(top-y<PH) ops.push(`${rgb(ACCENT)} RG 2.2 w ${M+2} ${(y-4).toFixed(2)} m ${M+2} ${(top-2).toFixed(2)} l S`);
+    y-=14;
+  }
+  const heading=t=>{ room(62); y-=20; text(t,M,y,'F4',15,INK); y-=7; rule(M,M+CW,y); y-=4; };
+  const sub=t=>{ room(30); y-=16; text(t.replace(/:\s*$/,'').toUpperCase(),M,y,'F2',8,MUTED,.6); y-=2; };
+  if(!isLink(r)){
+    heading('Ingredientes');
+    for(const l of v.ingredients||[]){
+      if(/:\s*$/.test(l)){ sub(l); continue; }
+      const ls=wrap(l,'F1',10.5,CW-16);
+      ls.forEach((ln,i)=>{ room(15); y-=15; if(!i) text('•',M+3,y,'F1',10.5,ACCENT); text(ln,M+16,y,'F1',10.5,INK); });
+    }
+    y-=6;
+    heading('Preparação');
+    let n=0;
+    for(const s of v.steps||[]){
+      if(/:\s*$/.test(s)){ sub(s); continue; }
+      n++; const ls=wrap(s,'F1',10.5,CW-26);
+      room(Math.min(ls.length,3)*15);
+      ls.forEach((ln,i)=>{ room(15); y-=15; if(!i) text(String(n)+'.',M,y,'F4',11,ACCENT); text(ln,M+26,y,'F1',10.5,INK); });
+      y-=5;
+    }
+  }
+  /* Restantes fotos */
+  if(ims.length>1){
+    heading('Fotos');
+    const gap=12, cw=(CW-gap)/2; let col=0, rowH=0, top=y;
+    for(const im of ims.slice(1)){
+      let w=cw, h=w*im.h/im.w; if(h>210){ h=210; w=h*im.w/im.h; }
+      if(col===0){ room(h+gap); top=y; rowH=0; }
+      placeImage(im,M+col*(cw+gap)+(cw-w)/2,top-gap/2-h,w,h); rowH=Math.max(rowH,h);
+      col++; if(col===2){ col=0; y=top-gap/2-rowH-gap/2; }
+    }
+    if(col===1) y=top-gap/2-rowH-gap/2;
+  }
+  /* Rodapé com número de páginas */
+  pages.forEach((pg,i)=>{
+    pg.ops.push(`${rgb(LINE)} RG .6 w ${M} ${M} m ${(M+CW).toFixed(2)} ${M} l S`);
+    pg.ops.push(`BT ${rgb(MUTED)} rg /F1 8 Tf 0 Tc ${M} ${M-14} Td <${hex('As Receitas da São')}> Tj ET`);
+    const rt=`${r.num?'Nº '+pad4(r.num)+'  ·  ':''}página ${i+1} de ${pages.length}`;
+    pg.ops.push(`BT ${rgb(MUTED)} rg /F1 8 Tf 0 Tc ${(M+CW-tw(rt,'F1',8)).toFixed(2)} ${M-14} Td <${hex(rt)}> Tj ET`);
+  });
+
+  /* Montagem do arquivo PDF */
+  const enc=new TextEncoder(), objs=[]; let nObj=0;
+  const alloc=()=>++nObj;
+  const catId=alloc(), pagesId=alloc(), infoId=alloc();
+  const fontIds={}; for(const k in FONTS) fontIds[k]=alloc();
+  const imgIds=images.map(()=>alloc());
+  const pageIds=pages.map(()=>({page:alloc(),content:alloc(),annots:[]}));
+  pages.forEach((pg,i)=>pg.links.forEach(()=>pageIds[i].annots.push(alloc())));
+  const put=(id,...parts)=>{ objs[id]=parts; };
+  put(catId,`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
+  put(pagesId,`<< /Type /Pages /Count ${pages.length} /Kids [${pageIds.map(p=>p.page+' 0 R').join(' ')}] >>`);
+  put(infoId,`<< /Title <${utf16hex(v.title)}> /Author <${utf16hex(r.author||'As Receitas da São')}> /Creator <${utf16hex('As Receitas da São')}> >>`);
+  for(const k in FONTS) put(fontIds[k],`<< /Type /Font /Subtype /Type1 /BaseFont /${FONTS[k]} /Encoding /WinAnsiEncoding >>`);
+  images.forEach((im,i)=>put(imgIds[i],`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`,im.bytes,'\nendstream'));
+  const fontRes=Object.keys(FONTS).map(k=>`/${k} ${fontIds[k]} 0 R`).join(' ');
+  const pdfStr=s=>'('+String(s).replace(/[\\()]/g,'\\$&')+')';
+  pages.forEach((pg,i)=>{
+    const ids=pageIds[i], used=images.map((im,j)=>pg.ops.some(o=>o.includes('/'+im.name+' Do'))?`/${im.name} ${imgIds[j]} 0 R`:'').join(' ');
+    const content=enc.encode(pg.ops.join('\n'));
+    put(ids.content,`<< /Length ${content.length} >>\nstream\n`,content,'\nendstream');
+    pg.links.forEach((l,j)=>put(ids.annots[j],`<< /Type /Annot /Subtype /Link /Rect [${l.slice(0,4).map(n=>n.toFixed(2)).join(' ')}] /Border [0 0 0] /A << /S /URI /URI ${pdfStr(l[4])} >> >>`));
+    put(ids.page,`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << ${fontRes} >>${used.trim()?` /XObject << ${used} >>`:''} >> /Contents ${ids.content} 0 R${ids.annots.length?` /Annots [${ids.annots.map(a=>a+' 0 R').join(' ')}]`:''} >>`);
+  });
+  const chunks=[]; let len=0; const offs=[];
+  const push=x=>{ const u=typeof x==='string'?enc.encode(x):x; chunks.push(u); len+=u.length; };
+  push('%PDF-1.4\n'); push(new Uint8Array([37,226,227,207,211,10]));
+  for(let id=1;id<=nObj;id++){ offs[id]=len; push(`${id} 0 obj\n`); objs[id].forEach(push); push('\nendobj\n'); }
+  const xref=len;
+  push(`xref\n0 ${nObj+1}\n0000000000 65535 f \n`+offs.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join(''));
+  push(`trailer\n<< /Size ${nObj+1} /Root ${catId} 0 R /Info ${infoId} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(chunks,{type:'application/pdf'});
+}
+async function makePDF(r,lang){
+  const btn=$('#dPdf'), msg=$('#dMsg');
+  if(btn){ btn.disabled=true; btn.textContent='Gerando…'; }
+  try{
+    const blob=await buildPDF(r,lang);
+    const name=`${(shown(r,lang).title||'receita').replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,' ').trim().slice(0,80)}${lang==='or'&&r.orig?' (original)':''}.pdf`;
+    const u=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),120000);
+    if(msg&&curId===r.id) msg.textContent=`PDF “${name}” guardado nas transferências.`;
+  }catch(e){ alert('Não foi possível gerar o PDF: '+(e&&e.message||e)); }
+  finally{ if(btn){ btn.disabled=false; btn.textContent='Gerar PDF'; } }
+}
+
+/* ---------- Impressão ---------- */
+async function printRecipe(r,lang){
+  const btn=$('#dPrint'); if(btn){ btn.disabled=true; btn.textContent='Preparando…'; }
+  try{
+    const v=shown(r,lang), e=esc, link=isLink(r);
+    const ing=(v.ingredients||[]).map(l=>/:\s*$/.test(l)?`<li class="sub">${e(l.replace(/:\s*$/,''))}</li>`:`<li>${e(l)}</li>`).join('');
+    const steps=(v.steps||[]).map(s=>/:\s*$/.test(s)?`<li class="sub">${e(s.replace(/:\s*$/,''))}</li>`:`<li>${e(s)}</li>`).join('');
+    const meta=[r.author&&`Por ${e(r.author)}`,r.time&&`Tempo: ${e(r.time)}`,v.servings&&`Porções: ${e(v.servings)}`].filter(Boolean).join(' · ');
+    const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${e(v.title)}</title><style>
+@page{margin:16mm}body{font:11.5pt/1.5 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;color:#000;background:#fff;margin:0}
+h1{font-size:22pt;line-height:1.15;margin:0 0 6pt}.c{font:8.5pt system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em;border:1px solid #000;padding:1pt 6pt;display:inline-block}
+.m,.src{font:9pt system-ui,sans-serif;margin:6pt 0;overflow-wrap:anywhere}.s{font-style:italic;margin:12pt 0}
+h2{font-size:13pt;border-bottom:1px solid #000;margin:16pt 0 6pt;padding-bottom:2pt;break-after:avoid}
+ul{padding-left:16pt}ol{padding-left:20pt}ol li.sub{margin-left:-20pt}li{margin:2pt 0;break-inside:avoid}
+li.sub{list-style:none;margin:8pt 0 2pt -16pt;font:bold 8.5pt system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
+.g{display:flex;gap:6pt;flex-wrap:wrap;margin:10pt 0}.g img{max-height:5.5cm;max-width:100%;object-fit:cover}
+</style></head><body>
+<h1>${e(v.title)}</h1><span class="c">${e(cat(r))}</span>${r.course?` <span class="c">${e(r.course)}</span>`:''}
+${meta?`<p class="m">${meta}</p>`:''}
+${r.source?`<p class="src">Fonte: ${e(r.source.site)} · ${e(r.source.url)}</p>`:''}${r.translated&&lang!=='or'?'<p class="src">Tradução automática do original.</p>':''}
+${v.synopsis?`<p class="s">${e(v.synopsis)}</p>`:''}
+${link?'':`${ing?`<h2>Ingredientes</h2><ul>${ing}</ul>`:''}${steps?`<h2>Preparação</h2><ol>${steps}</ol>`:''}`}
+</body></html>`;
+    const f=document.createElement('iframe');
+    f.setAttribute('aria-hidden','true');
+    f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    f.onload=()=>setTimeout(()=>{
+      try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(x){ alert('Não foi possível abrir a impressão neste navegador.'); }
+      setTimeout(()=>f.remove(),60000);
+    },250);
+    f.srcdoc=html; document.body.appendChild(f);
+  }finally{ if(btn){ btn.disabled=false; btn.textContent='Imprimir'; } }
+}
+
+/* ---------- Visualizador ---------- */
+let lb={list:[],i:0};
+function openLB(list,i){ lb={list,i}; $('#lb').hidden=false; showLB(); }
+function showLB(){ $('#lbImg').src=url(lb.list[lb.i],'full'); $('#lbN').textContent=`${lb.i+1} / ${lb.list.length}`;
+  $('#lbPrev').hidden=$('#lbNext').hidden=lb.list.length<2; }
+function stepLB(d){ lb.i=(lb.i+d+lb.list.length)%lb.list.length; showLB(); }
+$('#lbClose').onclick=()=>$('#lb').hidden=true;
+$('#lbPrev').onclick=()=>stepLB(-1); $('#lbNext').onclick=()=>stepLB(1);
+$('#lb').addEventListener('click',e=>{ if(e.target.id==='lb') $('#lb').hidden=true; });
+
+/* ---------- Cópia de segurança ---------- */
+const blobToDataURL=b=>new Promise((res,rej)=>{const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=()=>rej(fr.error); fr.readAsDataURL(b);});
+function dataURLToBlob(d){
+  const [h,b]=String(d).split(','); const mime=(h.match(/data:([^;]+)/)||[])[1]||'image/jpeg';
+  const bin=atob(b); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+  return new Blob([u],{type:mime});
+}
+const isDataImg=s=>typeof s==='string'&&s.startsWith('data:image/');
+/* Converte uma foto importada (formato desta app ou da app da São) */
+async function importPhoto(p){
+  if(isDataImg(p)){ const full=dataURLToBlob(p); const img=await loadImage(full);
+    try{ return {id:uid(),full,thumb:await toBlob(img,480,.8)}; }finally{ if(img.close) img.close(); } }
+  if(p&&isDataImg(p.full)){ const full=dataURLToBlob(p.full);
+    if(isDataImg(p.thumb)) return {id:String(p.id||uid()),full,thumb:dataURLToBlob(p.thumb)};
+    const r=await importPhoto(p.full); r.id=String(p.id||r.id); return r; }
+  return null;
+}
+/* Aceita receitas nos dois formatos: { title, cuisine, … } e { nome, cul, sin, ing, pas, fotos } */
+/* Formato padrão de receitas (schema.org), usado por muitas apps e sites */
+function collectRecipes(o,out=[]){
+  if(!o||typeof o!=='object') return out;
+  if(Array.isArray(o)){ o.forEach(x=>collectRecipes(x,out)); return out; }
+  const t=o['@type']; if(t==='Recipe'||(Array.isArray(t)&&t.includes('Recipe'))) out.push(o);
+  if(o['@graph']) collectRecipes(o['@graph'],out);
+  return out;
+}
+const isSchema=x=>x.nome===undefined&&x.title===undefined&&!!(x.recipeIngredient||x.recipeInstructions||/Recipe/.test(String(x['@type']||'')));
+async function fromSchema(x){
+  const title=txt(x.name); if(!title) return null;
+  let src=null; try{ src=x.url?parseUrl(String(x.url)):null; }catch(e){}
+  const photos=[];
+  for(const im of [].concat(x.image||[])){ const u=typeof im==='string'?im:(im&&im.url); if(isDataImg(u)){ try{ const p=await importPhoto(u); if(p) photos.push(p); }catch(e){} } }
+  const cu=ldNames(x.recipeCuisine).map(txt).filter(Boolean)[0]||'', co=ldNames(x.recipeCategory).map(txt).filter(Boolean);
+  const y=[].concat(x.recipeYield||[]).map(txt).filter(Boolean), now=Date.now();
+  const r={id:'sch-'+slug(String(x['@id']||x.url||title)).slice(0,60),created:now,updated:now,title,
+    cuisine:CUISINES[norm(cu)]||cap(cu),course:co.map(c=>COURSES[norm(c)]).find(Boolean)||cap(co[0]||''),
+    time:fmtMin(isoDur(x.totalTime)||(isoDur(x.prepTime)+isoDur(x.cookTime))),servings:y.find(v=>/\p{L}/u.test(v))||y[0]||'',
+    synopsis:shortSyn(txt(x.description)),ingredients:ldIngredients(x.recipeIngredient||x.ingredients),steps:ldSteps(x.recipeInstructions),
+    author:ldAuthor(x.author),photos};
+  if(src) r.source=src;
+  const lang=langOf(x.inLanguage); if(lang) r.lang=lang;
+  return r;
+}
+async function normalizeImported(x){
+  if(!x||typeof x!=='object') return null;
+  if(isSchema(x)) return fromSchema(x);
+  const sao=x.nome!==undefined;
+  const title=String((sao?x.nome:x.title)||'').trim(); if(!title) return null;
+  const photos=[];
+  for(const p of (sao?x.fotos:x.photos)||[]){ try{ const ph=await importPhoto(p); if(ph) photos.push(ph); }catch(e){} }
+  const now=Date.now();
+  const r={
+    id:String(x.id||uid()), created:+x.created||now, updated:+x.updated||now,
+    title, cuisine:String((sao?x.cul:x.cuisine)||'').trim(),
+    time:sao?'':String(x.time||''), servings:sao?'':String(x.servings||''),
+    synopsis:String((sao?x.sin:x.synopsis)||'').trim(),
+    ingredients:strs(sao?x.ing:x.ingredients), steps:strs(sao?x.pas:x.steps),
+    author:sao?'':String(x.author||'').trim(), course:sao?'':String(x.course||'').trim(), translated:!sao&&!!x.translated, photos };
+  if(typeof x.veg==='boolean') r.veg=x.veg;
+  const rt=Math.round(+x.rating||0); if(rt>=1&&rt<=5) r.rating=rt;
+  if(x.made) r.made=true; else if(x.todo) r.todo=true;
+  const src=safeSource(sao?x.fonte:x.source); if(src) r.source=src;
+  /* App da São: as receitas só de link guardavam o nome do site como sinopse */
+  if(sao&&x.so&&src&&r.synopsis===src.site) r.synopsis='';
+  const o=x.orig;
+  if(o&&typeof o==='object'){
+    r.orig=sao?{title:String(o.nome||title),synopsis:String(o.sin||''),ingredients:strs(o.ing),steps:strs(o.pas)}
+              :{title:String(o.title||title),synopsis:String(o.synopsis||''),ingredients:strs(o.ingredients),steps:strs(o.steps),servings:String(o.servings||'')};
+    if(x.lang) r.lang=String(x.lang);
+  }
+  return r;
+}
+async function importList(list){
+  let n=0;
+  for(const x of list){
+    try{
+      const r=await normalizeImported(x); if(!r) continue;
+      await dbPut(r);
+      const old=recipes.find(y=>y.id===r.id); if(old) (old.photos||[]).forEach(revokePhoto);
+      store(r); n++;
+    }catch(err){ console.warn('Falha ao importar',x&&(x.title||x.nome),err); }
+  }
+  return n;
+}
+$('#expBtn').onclick=async()=>{
+  const btn=$('#expBtn'); btn.disabled=true; btn.textContent='Preparando…';
+  try{
+    const out=[];
+    for(const r of recipes){ const photos=[];
+      for(const p of r.photos||[]) photos.push({id:p.id,full:await blobToDataURL(p.full),thumb:await blobToDataURL(p.thumb)});
+      out.push({...r,photos}); }
+    const blob=new Blob([JSON.stringify({app:'receitas',build:BUILD,exported:new Date().toISOString(),recipes:out})],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download=`receitas-da-sao-copia-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1500);
+  }catch(err){ alert('Não foi possível exportar: '+(err&&err.message||err)); }
+  finally{ btn.disabled=false; btn.textContent='Exportar cópia'; }
+};
+$('#impFile').addEventListener('change',async e=>{
+  const file=e.target.files[0]; e.target.value=''; if(!file) return;
+  const text=await file.text(); let list=null;
+  if(/\.html?$/i.test(file.name)||/^\s*</.test(text)){
+    /* Página de receita guardada: lê os dados estruturados */
+    const doc=new DOMParser().parseFromString(text,'text/html'); list=[];
+    doc.querySelectorAll('script[type="application/ld+json"]').forEach(sc=>{ try{ collectRecipes(JSON.parse(sc.textContent),list); }catch(e){} });
+    const canon=doc.querySelector('link[rel=canonical]'); if(canon) list.forEach(x=>{ if(!x.url) x.url=canon.getAttribute('href'); });
+  }else{
+    let data; try{ data=JSON.parse(text); }catch(err){ alert('O arquivo não é uma cópia válida.'); return; }
+    list=Array.isArray(data)?data:data&&(data.recipes||data.receitas);
+    if(!Array.isArray(list)) list=collectRecipes(data);
+  }
+  if(!list||!list.length){ alert('O arquivo não contém receitas reconhecíveis.'); return; }
+  if(!confirm(`Importar ${list.length} ${list.length===1?'receita':'receitas'}? As que já existirem (mesmo identificador) serão substituídas; as demais permanecem.`)) return;
+  const n=await importList(list);
+  route(); alert(`${n} ${n===1?'receita importada':'receitas importadas'}.`);
+});
+
+/* ---------- Dados da app “Receitas da São”, se existirem neste navegador ---------- */
+function readSao(){
+  return new Promise(res=>{
+    let o; try{ o=indexedDB.open('receitas-sao'); }catch(e){ return res(null); }
+    o.onupgradeneeded=e=>{ if(e.oldVersion===0){ try{ o.transaction.abort(); }catch(x){} } };
+    o.onerror=ev=>{ if(ev&&ev.preventDefault) ev.preventDefault(); res(null); };
+    o.onblocked=()=>res(null);
+    o.onsuccess=()=>{ const d=o.result;
+      try{
+        if(!d.objectStoreNames.contains('kv')){ d.close(); return res(null); }
+        const g=d.transaction('kv').objectStore('kv').get('r');
+        g.onsuccess=()=>{ d.close(); res(Array.isArray(g.result)?g.result:null); };
+        g.onerror=()=>{ d.close(); res(null); };
+      }catch(e){ try{d.close();}catch(x){} res(null); } };
+  });
+}
+async function offerSaoImport(){
+  if(!db||await getMeta('saoChecked').catch(()=>true)) return;
+  const list=await readSao();
+  await setMeta('saoChecked',true).catch(()=>{});
+  if(!list||!list.length) return;
+  if(!confirm(`Foram encontradas ${list.length} receitas da versão anterior (“Receitas da São v3”) neste navegador. Deseja importá-las?`)) return;
+  const n=await importList(list);
+  route(); alert(`${n} ${n===1?'receita importada':'receitas importadas'}.`);
+}
+
+/* ---------- Eventos gerais ---------- */
+$('#q').addEventListener('input',e=>{ state.q=e.target.value; if(location.hash.startsWith('#r/')) location.hash=''; else renderAll(); });
+$('#side').addEventListener('change',e=>{
+  const t=e.target;
+  if(t.type==='radio') state[t.name]=t.value;
+  else if(t.dataset.f){ const S=state[t.dataset.f]; t.checked?S.add(t.value):S.delete(t.value); }
+  else return;
+  if(location.hash.startsWith('#r/')) location.hash=''; else renderAll();
+});
+$('#clearF').onclick=()=>{ state.cuisines.clear(); state.courses.clear(); state.diet=state.rating=state.made=state.origin='all'; state.q=''; $('#q').value='';
+  document.body.classList.remove('drawer'); if(location.hash.startsWith('#r/')) location.hash=''; else renderAll(); };
+const newDlg=$('#newDlg');
+$('#newBtn').onclick=()=>newDlg.showModal();
+$('#nCancel').onclick=()=>newDlg.close();
+$('#nImport').onclick=()=>{ newDlg.close(); openLinkDlg(); };
+$('#nWrite').onclick=()=>{ newDlg.close(); openEditor(null); };
+$('#menuBtn').onclick=()=>document.body.classList.toggle('drawer');
+$('#scrim').onclick=()=>document.body.classList.remove('drawer');
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&selMode&&!document.querySelector('dialog[open]')){ setSelMode(false); return; }
+  if(!$('#lb').hidden){ if(e.key==='Escape') $('#lb').hidden=true; else if(e.key==='ArrowLeft') stepLB(-1); else if(e.key==='ArrowRight') stepLB(1); return; }
+  if(e.key==='/'&&!document.querySelector('dialog[open]')&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){ e.preventDefault(); $('#q').focus(); }
+});
+window.addEventListener('hashchange',route);
+
+/* ---------- Exemplos iniciais ---------- */
+function samples(){
+  const t=0;
+  return [
+    {id:'ex-caldo-verde',created:t,updated:t,title:'Caldo verde',cuisine:'Portuguesa',time:'40 min',servings:'4',
+     synopsis:'Sopa tradicional do Minho, de batata e couve-galega cortada em tiras finíssimas, servida com rodelas de chouriço e um fio de azeite.',
+     ingredients:['600 g de batata','1 cebola','2 dentes de alho','250 g de couve-galega em juliana fina','1 chouriço (cerca de 150 g)','1,5 L de água','Azeite e sal a gosto'],
+     steps:['Descasque as batatas, a cebola e o alho e corte-os em pedaços.','Coloque-os numa panela com a água e um pouco de sal; deixe cozer cerca de 20 minutos, até a batata ficar macia.','Triture tudo até obter um creme liso.','Junte a couve e deixe ferver mais 5 a 7 minutos, sem tampa, para que conserve a cor.','Entretanto, corte o chouriço em rodelas finas e aqueça-as numa frigideira sem gordura.','Sirva a sopa com as rodelas de chouriço e um fio de azeite cru.'],photos:[]},
+    {id:'ex-pao-de-queijo',created:t,updated:t,title:'Pão de queijo',cuisine:'Brasileira',time:'50 min',servings:'cerca de 30 unidades',
+     synopsis:'Clássico mineiro de massa escaldada com polvilho, crocante por fora e elástico por dentro.',
+     ingredients:['Massa:','500 g de polvilho azedo','250 mL de leite','125 mL de óleo','1 colher (chá) de sal','2 ovos','200 g de queijo meia-cura ralado'],
+     steps:['Ferva o leite com o óleo e o sal.','Despeje o líquido fervente sobre o polvilho e misture bem, até escaldar toda a farinha; deixe amornar.','Acrescente os ovos, um de cada vez, sovando até a massa ficar lisa.','Incorpore o queijo ralado.','Com as mãos untadas, faça bolinhas de cerca de 3 cm e disponha-as numa assadeira, espaçadas.','Asse em forno preaquecido a 180 °C por 25 a 30 minutos, até dourarem.'],photos:[]},
+    {id:'ex-dal',created:t,updated:t,title:'Dal de lentilhas vermelhas',cuisine:'Indiana',time:'35 min',servings:'4',
+     synopsis:'Lentilhas vermelhas cozidas até ficarem cremosas, finalizadas com um tempero de especiarias tostadas em ghee.',
+     ingredients:['Dal:','250 g de lentilhas vermelhas','900 mL de água','1 colher (chá) de cúrcuma','Sal a gosto','Tempero (tadka):','2 colheres (sopa) de ghee','1 colher (chá) de cominho em grão','1 cebola picada','3 dentes de alho picados','1 colher (sopa) de gengibre ralado','2 tomates picados','Coentro fresco e limão para servir'],
+     steps:['Lave as lentilhas até a água sair limpa.','Cozinhe-as com a água e a cúrcuma por cerca de 20 minutos, mexendo de vez em quando, até se desfazerem; tempere com sal.','Numa frigideira, aqueça o ghee e toste o cominho por alguns segundos.','Junte a cebola e refogue até dourar; acrescente o alho e o gengibre e deixe mais 1 minuto.','Adicione os tomates e cozinhe até desmancharem.','Verta o tempero sobre o dal, mexa e sirva com coentro e um fio de limão.'],photos:[]}
+  ];
+}
+
+/* ---------- Sincronização com o GitHub ---------- */
+const GH_KEY='receitas-github';
+let ghTimer=null, ghBusy=false, ghAgain=false;
+const ghCfg=()=>{ try{ return JSON.parse(localStorage.getItem(GH_KEY)); }catch(e){ return null; } };
+/* Registo das receitas excluídas, para não voltarem a partir de outro aparelho */
+async function ghMark(id,when){
+  const d=(await getMeta('deleted'))||{};
+  if(when) d[id]=when; else if(d[id]) delete d[id]; else return;
+  await setMeta('deleted',d);
+}
+function ghSoon(){ if(!ghCfg()) return; clearTimeout(ghTimer); ghTimer=setTimeout(ghSync,4000); }
+function ghSay(t){ $('#ghBtn').textContent=t; }
+async function ghApi(cfg,path,opt={},raw){
+  const r=await fetch('https://api.github.com/repos/'+cfg.repo+path,{...opt,cache:'no-store',
+    headers:{Authorization:'Bearer '+cfg.token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'}});
+  if(!r.ok){ const e=new Error('GitHub '+r.status); e.status=r.status; throw e; }
+  return r;
+}
+async function ghPut(cfg,path,blob,sha){
+  const content=(await blobToDataURL(blob)).split(',')[1];
+  await ghApi(cfg,'/contents/'+path,{method:'PUT',body:JSON.stringify({message:'Atualizar '+path,content,...(sha?{sha}:{})})});
+}
+async function ghRun(cfg){
+  const info=await (await ghApi(cfg,'')).json();
+  const tree=await (await ghApi(cfg,'/git/trees/'+encodeURIComponent(info.default_branch)+'?recursive=1')).json();
+  if(tree.truncated) throw new Error('repositório demasiado grande');
+  const files=new Map(tree.tree.map(f=>[f.path,f.sha]));
+  let text='', remote={recipes:[],deleted:{}};
+  if(files.has('data.json')){
+    text=await (await ghApi(cfg,'/git/blobs/'+files.get('data.json'),{},true)).text();
+    remote=JSON.parse(text);
+  }
+  const R=new Map(remote.recipes.map(r=>[r.id,r])), L=new Map(recipes.map(r=>[r.id,r]));
+  const localDel=(await getMeta('deleted'))||{}, del={...remote.deleted};
+  for(const id in localDel) del[id]=Math.max(localDel[id],del[id]||0);
+  const out=[]; let changed=false;
+  const download=async path=>{
+    const sha=files.get(path); if(!sha) throw new Error('falta '+path);
+    const b=await (await ghApi(cfg,'/git/blobs/'+sha,{},true)).arrayBuffer();
+    return new Blob([b],{type:'image/jpeg'});
+  };
+  for(const id of [...new Set([...L.keys(),...R.keys()])].sort()){
+    const l=L.get(id), r=R.get(id);
+    const useR=!!r&&(!l||(r.updated||0)>=(l.updated||0));
+    const win=useR?r:l;
+    /* Se foi alterada neste aparelho durante a sincronização, fica para a próxima */
+    const untouched=()=>{ const c=recipes.find(x=>x.id===id); return l?c===l:!c; };
+    if((win.updated||0)<=(del[id]??-1)){
+      if(l&&untouched()){
+        await tx('recipes','readwrite',s=>s.delete(id));
+        recipes=recipes.filter(x=>x.id!==id); idx.delete(id); changed=true;
+      }
+      continue;
+    }
+    delete del[id];
+    const photos=win.photos||[];
+    if(useR){
+      out.push(r);
+      const have=(l&&l.photos||[]).map(p=>p.id).join();
+      if(l&&l.updated===r.updated&&have===photos.map(p=>p.id).join()) continue;
+      const got=[];
+      for(const p of photos){
+        const old=l&&(l.photos||[]).find(x=>x.id===p.id);
+        got.push(old||{id:p.id,full:await download('photos/'+p.id+'.jpg'),thumb:await download('photos/'+p.id+'.mini.jpg')});
+      }
+      if(!untouched()){ ghAgain=true; continue; }
+      const nr={...r,photos:got};
+      await tx('recipes','readwrite',s=>s.put(nr)); store(nr); changed=true;
+    }else{
+      for(const p of photos){
+        for(const [path,blob] of [['photos/'+p.id+'.jpg',p.full],['photos/'+p.id+'.mini.jpg',p.thumb]]){
+          if(!files.has(path)){ await ghPut(cfg,path,blob); files.set(path,true); }
+        }
+      }
+      out.push({...l,photos:photos.map(p=>({id:p.id}))});
+    }
+  }
+  const next=JSON.stringify({recipes:out,deleted:del});
+  if(next!==text) await ghPut(cfg,'data.json',new Blob([next]),files.get('data.json'));
+  const now=(await getMeta('deleted'))||{};
+  await setMeta('deleted',{...del,...now});
+  if(changed){ if(location.hash.startsWith('#r/')) route(); else renderAll(); }
+}
+async function ghSync(){
+  const cfg=ghCfg(); if(!cfg||!db) return;
+  if(ghBusy){ ghAgain=true; return; }
+  ghBusy=true; ghSay('A sincronizar…');
+  try{
+    for(let i=0;;i++){
+      try{ await ghRun(cfg); break; }
+      catch(e){ if(i<2&&(e.status===409||e.status===422)) continue; throw e; }
+    }
+    ghSay('✓ Sincronizado às '+new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}));
+  }catch(e){
+    console.warn(e);
+    ghSay('⚠ Sem sincronização ('+(e.status===401?'token inválido ou expirado':e.status===403?'sem permissão ou limite atingido':e.status===404?'repositório não encontrado':e.message)+')');
+  }finally{ ghBusy=false; if(ghAgain){ ghAgain=false; ghSoon(); } }
+}
+$('#ghBtn').onclick=()=>{
+  const c=ghCfg();
+  if(c&&confirm('Sincronizar agora com '+c.repo+'?\n\nCancelar para alterar a configuração.')){ ghSync(); return; }
+  const repo=prompt('Repositório privado dos dados (utilizador/nome):',c?c.repo:''); if(repo===null) return;
+  if(!repo.trim()){ localStorage.removeItem(GH_KEY); ghSay('Sincronização GitHub'); return; }
+  const token=prompt('Token de acesso do GitHub:',c?c.token:''); if(!token) return;
+  localStorage.setItem(GH_KEY,JSON.stringify({repo:repo.trim(),token:token.trim()}));
+  ghSync();
+};
+window.addEventListener('online',ghSoon);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') ghSoon(); });
+
+/* ---------- Início ---------- */
+(async function init(){
+  try{ db=await openDB(); recipes=(await tx('recipes','readonly',s=>s.getAll()))||[]; }
+  catch(e){ db=null; recipes=[]; $('#warn').hidden=false; }
+  if(!(await getMeta('seeded').catch(()=>null)) && !recipes.length){
+    for(const r of samples()){ recipes.push(r); try{ await dbPut(r); }catch(e){} }
+    await setMeta('seeded',true).catch(()=>{});
+  }
+  if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+  recipes.forEach(reindex);
+  route();
+  ghSync();
+  setTimeout(()=>offerSaoImport().catch(()=>{}),400);
+})();
+})();
+</script>
+</body>
+</html>
