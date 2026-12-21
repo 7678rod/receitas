@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>As Receitas da São</title>
 <meta name="color-scheme" content="only light">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f5f1e9">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a14f2e'/%3E%3Cpath d='M24 24c-3-4 3-6 0-10M32 24c-3-4 3-6 0-10M40 24c-3-4 3-6 0-10' stroke='%23fffdf8' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M11 30h42a21 21 0 0 1-42 0z' fill='%23fffdf8'/%3E%3Crect x='22' y='49' width='20' height='4' rx='2' fill='%23fffdf8'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -1727,11 +1730,12 @@ async function ghMark(id,when){
   if(when) d[id]=when; else if(d[id]) delete d[id]; else return;
   await setMeta('deleted',d);
 }
+const ghClean=v=>String(v||'').replace(/[^\x21-\x7E]/g,'');
 function ghSoon(){ if(!ghCfg()) return; clearTimeout(ghTimer); ghTimer=setTimeout(ghSync,4000); }
 function ghSay(t){ $('#ghBtn').textContent=t; }
 async function ghApi(cfg,path,opt={},raw){
-  const r=await fetch('https://api.github.com/repos/'+cfg.repo+path,{...opt,cache:'no-store',
-    headers:{Authorization:'Bearer '+cfg.token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'}});
+  const r=await fetch('https://api.github.com/repos/'+ghClean(cfg.repo)+path,{...opt,cache:'no-store',
+    headers:{Authorization:'Bearer '+ghClean(cfg.token),Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'}});
   if(!r.ok){ const e=new Error('GitHub '+r.status); e.status=r.status; throw e; }
   return r;
 }
@@ -1821,7 +1825,7 @@ $('#ghBtn').onclick=()=>{
   const repo=prompt('Repositório privado dos dados (utilizador/nome):',c?c.repo:'7678rod/receitas-dados'); if(repo===null) return;
   if(!repo.trim()){ localStorage.removeItem(GH_KEY); ghSay('Sincronização GitHub'); return; }
   const token=prompt('Token de acesso do GitHub:',c?c.token:''); if(!token) return;
-  localStorage.setItem(GH_KEY,JSON.stringify({repo:repo.trim(),token:token.trim()}));
+  localStorage.setItem(GH_KEY,JSON.stringify({repo:ghClean(repo),token:ghClean(token)}));
   ghSync();
 };
 window.addEventListener('online',ghSoon);
