@@ -1818,7 +1818,7 @@ async function ghSync(){
 $('#ghBtn').onclick=()=>{
   const c=ghCfg();
   if(c&&confirm('Sincronizar agora com '+c.repo+'?\n\nCancelar para alterar a configuração.')){ ghSync(); return; }
-  const repo=prompt('Repositório privado dos dados (utilizador/nome):',c?c.repo:''); if(repo===null) return;
+  const repo=prompt('Repositório privado dos dados (utilizador/nome):',c?c.repo:'7678rod/receitas-dados'); if(repo===null) return;
   if(!repo.trim()){ localStorage.removeItem(GH_KEY); ghSay('Sincronização GitHub'); return; }
   const token=prompt('Token de acesso do GitHub:',c?c.token:''); if(!token) return;
   localStorage.setItem(GH_KEY,JSON.stringify({repo:repo.trim(),token:token.trim()}));
