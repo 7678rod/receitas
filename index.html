@@ -121,14 +121,12 @@ main{min-width:0}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(18,15,10,.95) 0,rgba(18,15,10,.86) 24%,rgba(18,15,10,.3) 46%,rgba(18,15,10,0) 62%)}
 .ph{width:100%;height:60%;display:grid;place-items:center;font-family:var(--serif);font-size:6.5rem;color:#fbe6bd}
-/* Cartões sem foto: cinco tons, da areia ao laranja, sempre com letras pretas */
+/* Cartões sem foto: três tons, da areia ao damasco, sempre com letras pretas */
 .card.nop,.card.nop :is(.ph,.csub,.cstar.on){color:#17120e}
 .card.nop .cstar:not(.on){color:rgba(23,18,14,.27)}
-.card.nop:nth-child(5n+1){background:#f7e2c7}
-.card.nop:nth-child(5n+2){background:#f4cfa9}
-.card.nop:nth-child(5n+3){background:#f1ba8b}
-.card.nop:nth-child(5n+4){background:#efa26e}
-.card.nop:nth-child(5n+5){background:#ec8752}
+.card.nop:nth-child(3n+1){background:#f7e2c7}
+.card.nop:nth-child(3n+2){background:#f4cfa9}
+.card.nop:nth-child(3n+3){background:#f1ba8b}
 .card.nop .thumb::after{display:none}
 .cb{padding:14px 16px 15px;min-width:0}
 .cb h3{font-family:var(--serif);margin:0;padding-bottom:.18em;font-size:1.42rem;line-height:1.12;font-weight:500;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -155,7 +153,7 @@ main{min-width:0}
 .dnav{position:absolute;z-index:3;top:calc(20px + env(safe-area-inset-top,0px));left:20px;display:flex;gap:10px}
 .hero{margin:0;height:100%;overflow:hidden;background:var(--dark);border-radius:0 15% 15% 0/0 50% 50% 0;cursor:zoom-in}
 .hero img{width:100%;height:100%;object-fit:cover;display:block}
-.hero.nop{cursor:default;background:#ec8752;display:grid;place-items:center;font-family:var(--serif);font-size:min(30vw,17rem);line-height:1;color:#17120e}
+.hero.nop{cursor:default;background:#f1ba8b;display:grid;place-items:center;font-family:var(--serif);font-size:min(30vw,17rem);line-height:1;color:#17120e}
 .strip{position:absolute;z-index:2;bottom:22px;left:20px;right:15%;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .st{flex:0 0 58px;height:58px;padding:0;border:2px solid rgba(255,255,255,.55);border-radius:50%;overflow:hidden;cursor:pointer;background:none}
 .st.on{border-color:#fff;box-shadow:0 0 0 2px var(--hot)}
