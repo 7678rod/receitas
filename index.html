@@ -24,7 +24,8 @@
   --pad:clamp(16px,3.4vw,44px);
 }
 *{box-sizing:border-box}
-html{margin:0;-webkit-text-size-adjust:100%}
+/* A página só desliza na vertical; as filas de botões e fotos têm o seu próprio deslize lateral */
+html{margin:0;-webkit-text-size-adjust:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
 body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom,0px)}
 .serif{font-family:var(--serif)}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -72,11 +73,12 @@ body.reading .bar,body.reading .side,body.reading .cover{display:none}
 .search svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:18px;height:18px;stroke:var(--muted)}
 .sort{position:relative;flex:none;display:flex;align-items:center}
 .sort svg{position:absolute;left:15px;width:18px;height:18px;pointer-events:none}
-.sort select{appearance:none;-webkit-appearance:none;height:46px;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:0 18px 0 42px;cursor:pointer;font-weight:500;font-size:.95rem}
+.sort select{appearance:none;-webkit-appearance:none;height:46px;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:0 18px 0 42px;cursor:pointer;font-weight:500;font-size:16px}
 .menuBtn{display:none;position:relative}
 .menuBtn b{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--hot);color:#fff;font-size:.72rem;line-height:19px;text-align:center}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:12px calc(var(--pad)*-1) 0;padding:2px var(--pad)}
 .chips::-webkit-scrollbar{display:none}
+.chips,.strip{touch-action:pan-x pan-y pinch-zoom;overscroll-behavior-x:contain}
 .chip{flex:none;border:0;border-radius:999px;background:var(--tag);color:var(--ink);padding:9px 18px;font-size:.92rem;font-weight:500;cursor:pointer}
 .chip:hover{background:#e0d7c4}
 .chip.on{background:var(--accent);color:#fff}
