@@ -343,7 +343,12 @@ footer .linkbtn:hover{color:var(--hot)}
   .recipe{padding-top:36px;min-height:0;max-width:none}
 }
 @media (max-width:600px){
-  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  /* Um cartão por linha; sem foto, só a altura do texto */
+  .card{aspect-ratio:4/3}
+  .card.nop{aspect-ratio:auto}
+  .card.nop:has(.cstate){padding-top:36px}
+  .selmode .card.nop .cb{padding-right:52px}
   .card{border-radius:18px}
   .cb{padding:10px 12px 11px}
   .cb h3{font-size:1.2rem}
@@ -718,7 +723,7 @@ function renderFilters(){
 }
 function card(r){
   const p=r.photos&&r.photos[0];
-  const img=p?`<img src="${url(p,'thumb')}" alt="" loading="lazy">`:'';
+  const img=p?`<img src="${url(p,'thumb')}" srcset="${url(p,'thumb')} 480w, ${url(p,'full')} 1600w" sizes="(max-width:600px) 100vw, 230px" alt="" loading="lazy" decoding="async">`:'';
   const sub=[(r.cuisine||'').trim(),r.time].filter(Boolean).map(esc).join(', ');
   const st=r.made?'Já feita':r.todo?'A fazer':'';
   return `<a class="card${p?'':' nop'}${sel.has(r.id)?' sel':''}" data-id="${esc(r.id)}" href="#r/${encodeURIComponent(r.id)}"><div class="thumb">${img}</div>${st?`<span class="cstate">${st}</span>`:''}<span class="ck" aria-hidden="true">✓</span><div class="cb"><h3>${esc(r.title)}</h3><div class="csub">${sub}</div><span class="cstarrow" role="group" aria-label="Avaliação">${[1,2,3,4,5].map(i=>`<button type="button" class="cstar${i<=(r.rating||0)?' on':''}" data-s="${i}" aria-label="${i} ${i>1?'estrelas':'estrela'}">★</button>`).join('')}</span></div></a>`;
