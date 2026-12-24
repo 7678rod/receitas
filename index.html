@@ -227,6 +227,7 @@ main{min-width:0}
 .cooknav #cookNext{flex:2}
 .cooknav .btn:disabled{cursor:default;opacity:.45}
 
+.esplit{justify-self:start;align-self:flex-start;margin-top:-6px}
 /* Ditar receita */
 .dparts{display:flex;flex-wrap:wrap;gap:8px}
 #dictDlg .chip{box-shadow:none;pointer-events:auto;padding:10px 17px}
@@ -460,7 +461,9 @@ footer .linkbtn:hover{color:var(--hot)}
     </div>
     <label>Sinopse <small>duas ou três frases de apresentação</small><textarea name="synopsis" rows="3"></textarea></label>
     <label>Ingredientes <small>um por linha; uma linha terminada em “:” vira subtítulo (ex.: “Para o molho:”)</small><textarea name="ingredients" rows="8"></textarea></label>
+    <button type="button" class="btn ghost esplit" data-f="ingredients">Separar ingredientes</button>
     <label>Preparação <small>um passo por linha, numerado automaticamente; uma linha terminada em “:” vira subtítulo</small><textarea name="steps" rows="8"></textarea></label>
+    <button type="button" class="btn ghost esplit" data-f="steps">Separar passos</button>
     <div class="lab">Fotos <small>a primeira é a capa, usada na miniatura da lista</small></div>
     <div class="drop" id="eDrop">📷 Adicionar fotos: toque ou arraste-as para aqui<input type="file" id="eFile" accept="image/*" multiple hidden></div>
     <button type="button" class="linkbtn" id="eSite" hidden style="align-self:flex-start">Escolher fotos do site da receita</button>
@@ -953,8 +956,17 @@ function openEditor(r,copy){
   }
   draft=r?(r.photos||[]).slice():[];
   renderDraft(); $('#eBusy').textContent=''; autoDietLabel(); updateESite();
-  editor.showModal(); F.title.focus();
+  splitEditor(); editor.showModal(); F.title.focus();
 }
+/* Texto ditado nos campos com o microfone do teclado: “próximo ingrediente” e “próximo passo” passam a linhas */
+const SPLIT={ingredients:['i','Separar ingredientes'],steps:['p','Separar passos']};
+function splitEditor(){ const F=$('#ef').elements; for(const f in SPLIT){ const v=F[f].value, n=DIT.splitLines(v,SPLIT[f][0]); if(n!==v) F[f].value=n; }
+  document.querySelectorAll('.esplit').forEach(b=>{ b._old=null; b.textContent=SPLIT[b.dataset.f][1]; }); }
+document.querySelectorAll('.esplit').forEach(b=>{ const [k,label]=SPLIT[b.dataset.f], ta=$('#ef').elements[b.dataset.f];
+  b.onclick=()=>{ if(b._old!=null){ ta.value=b._old; b._old=null; b.textContent=label; return; }
+    const v=ta.value, n=DIT.splitLines(v,k,true); if(n===v){ b.textContent='Nada a separar'; setTimeout(()=>{ if(b._old==null) b.textContent=label; },1800); return; } ta.value=n; b._old=v; b.textContent='Desfazer separação'; };
+  ta.addEventListener('input',()=>{ b._old=null; b.textContent=label; });
+  ta.addEventListener('change',()=>{ const n=DIT.splitLines(ta.value,k); if(n!==ta.value){ ta.value=n; b._old=null; b.textContent=label; } }); });
 /* Mostra no editor o que a deteção automática conclui */
 function autoDietLabel(){
   const F=$('#ef').elements;
@@ -1059,7 +1071,7 @@ function closeEditor(){
 $('#eCancel').onclick=closeEditor;
 editor.addEventListener('cancel',e=>{ if(e.target!==editor) return; e.preventDefault(); closeEditor(); });
 $('#ef').addEventListener('submit',async e=>{
-  e.preventDefault();
+  e.preventDefault(); splitEditor();
   const F=e.target.elements, err=$('#eErr'); err.textContent='';
   if(!F.title.value.trim()){ err.textContent='Indique um título.'; F.title.focus(); return; }
   let source=null;
@@ -2098,7 +2110,19 @@ function splitByQuantity(line){
   if(cur.length) out.push(cur.join(' '));
   return out;
 }
-const BREAK=/\s*(?:\bnova linha\b|\bpr[óo]xim[oa](?: ingrediente| passo)?(?![a-zà-ú])|\bseguinte(?![a-zà-ú])|;|\n)\s*/i;
+const END='(?![a-zà-ú])', NAT='(?<!(?:^|\\s)(?:[onàa]|no|na|ao|do|da|pelo|este|esse|cada)\\s)';
+/* Comandos ditos por inteiro: “próximo ingrediente”, “passo seguinte” (e “faz seguinte”, como o telefone às vezes ouve) */
+const CMDI='(?:(?:(?<![^\\s])[oae]\\s+)?(?:pr[óo]xim[oa]s? ingredientes?|ingredientes? seguintes?|pr[óo]ximo passo)'+END+'(?:\\s+[ae](?=\\s+\\d))?)';
+const CMDS='(?:'+NAT+'\\b(?:pr[óo]ximo passo|(?:passo|passa|passos|faz|faço) seguinte)'+END+')';
+const BREAKI=new RegExp('\\s*(?:'+CMDI+'|\\bnova linha\\b|\\bpr[óo]xim[oa]'+END+'|^seguinte'+END+'|;|\\n)\\s*','i');
+const BREAKS=new RegExp('\\s*(?:'+CMDS+'|\\bnova linha\\b|'+NAT+'\\bpr[óo]ximo'+END+'(?!\\s+(?:d[eoa]s?|a|ao|à)\\s)|^seguinte'+END+'|;|\\n)\\s*','i');
+const HASI=new RegExp('(?:^|\\s)'+CMDI,'i'), HASS=new RegExp(CMDS,'i');
+/* Linhas escritas ou ditadas no formulário: separa só as que trazem um comando; com all, também as que juntam vários itens */
+function splitLines(text,kind,all){
+  const f=kind==='i'?toIngredients:toSteps, has=kind==='i'?HASI:HASS, ls=text.normalize('NFC').split(/\r?\n/), one=ls.filter(l=>l.trim()).length===1;
+  const any=ls.some(l=>has.test(l));
+  return ls.flatMap(l=>l.trim()&&!/:\s*$/.test(l)&&(has.test(l)||all&&!any&&(one||(kind==='i'?splitByQuantity(l).length>1:l.length>160)))?f([l]):[l]).join('\n');
+}
 const UNDO=/^(?:apagar?|remover?|tirar?) (?:o )?[úu]ltim[oa](?: ingrediente| passo)?[.!]?$/i;
 const tidy=s=>s.replace(/^[\s,.;:–-]+|[\s,;:.–-]+$/g,'').replace(/\s+/g,' ').replace(/(\d)\s*(?:gramas|grama)\b/gi,'$1 g').replace(/(\d)\s*(?:mililitros?)\b/gi,'$1 ml');
 const openEnd=s=>/(?:^|\s)(de|do|da|dos|das|com|e|ou|para|em|a|o|as|os|um|uma|no|na)$/i.test(s)||s.split(/\s+/).every(t=>isNum(t)||UNIT.test(t)||/^e$/i.test(t));
@@ -2109,7 +2133,7 @@ function toIngredients(segs){
   const out=[]; let joined=false;
   for(const seg of segs){
     if(UNDO.test(seg.trim())){ out.pop(); continue; }
-    for(const [k,p] of seg.split(BREAK).entries()) for(const c of p.split(/,(?!\d)\s*|\.(?!\d)\s*/)){
+    for(const [k,p] of seg.normalize('NFC').split(BREAKI).entries()) for(const c of p.split(/,(?!\d)\s*|\.(?!\d)\s*/)){
       let raw=c.trim(); if(!raw) continue;
       if(GROUP.test(raw)){ const w=raw.replace(GROUP,'').split(/\s+/), n=w.findIndex(isNum), h=n<0?w:w.slice(0,n); if(h.length) out.push(tidy(h.join(' '))+':'); raw=n<0?'':w.slice(n).join(' '); if(!raw) continue; out.push(...splitByQuantity(raw)); continue; }
       const last=out[out.length-1];
@@ -2126,10 +2150,10 @@ function toSteps(segs){
   const out=[]; let open=false;
   for(const seg of segs){
     if(UNDO.test(seg.trim())){ out.pop(); open=false; continue; }
-    seg.replace(/\s*\bponto final\b/gi,'.').split(BREAK).forEach((p,k)=>{
+    seg.normalize('NFC').replace(/\s*\bponto final\b/gi,'.').split(BREAKS).forEach((p,k)=>{
       if(k) open=false;
       for(const c of p.split(/(?<=[^\d\s])\.(?:\s+|$)/)) for(const d of c.split(STEPCUT)){
-        const t=tidy(d); if(!t) continue;
+        const t=tidy(d); if(!t||/^(?:e |e)?(?:depois|ent[ãa]o|a seguir)?$/i.test(t)) continue;
         if(GROUP.test(t)){ out.push(t.replace(GROUP,'')+':'); open=false; continue; }
         if(open&&(GOESON.test(t+' ')||openEnd(out[out.length-1]))) out[out.length-1]+=' '+t.charAt(0).toLowerCase()+t.slice(1); else out.push(t);
         open=true;
@@ -2143,10 +2167,10 @@ function toSteps(segs){
 function toRecipe(segs){
   const r={t:[],i:[],p:[]}; let at='t';
   const M=/(^|[\s,.])(t[íi]tulo|ingredientes|prepara[çc][ãa]o|preparo|modo de (?:preparo|preparar|preparação))(?=$|[\s,.:])/i;
-  for(let s of segs){ let m; while((m=M.exec(s))){ const b=s.slice(0,m.index).trim(); if(b) r[at].push(b); at=/^t/i.test(m[2])?'t':/^i/i.test(m[2])?'i':'p'; s=s.slice(m.index+m[0].length); } if(s.trim()) r[at].push(s.trim()); }
+  for(let s of segs){ s=s.normalize('NFC'); let m; while((m=M.exec(s))){ const b=s.slice(0,m.index).trim(); if(b) r[at].push(b); at=/^t/i.test(m[2])?'t':/^i/i.test(m[2])?'i':'p'; s=s.slice(m.index+m[0].length); } if(s.trim()) r[at].push(s.trim()); }
   const t=tidy(r.t.join(' ')); return {title:t.charAt(0).toUpperCase()+t.slice(1),ingredients:toIngredients(r.i),steps:toSteps(r.p)};
 }
-return {toRecipe,toIngredients,toSteps};
+return {toRecipe,toIngredients,toSteps,splitLines};
 })();
 (()=>{
   const dlg=$('#dictDlg'), raw=$('#dictRaw'), go=$('#dictGo'), LANG_KEY='receitas-ditado';

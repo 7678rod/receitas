@@ -89,7 +89,19 @@ function splitByQuantity(line){
   if(cur.length) out.push(cur.join(' '));
   return out;
 }
-const BREAK=/\s*(?:\bnova linha\b|\bpr[óo]xim[oa](?: ingrediente| passo)?(?![a-zà-ú])|\bseguinte(?![a-zà-ú])|;|\n)\s*/i;
+const END='(?![a-zà-ú])', NAT='(?<!(?:^|\\s)(?:[onàa]|no|na|ao|do|da|pelo|este|esse|cada)\\s)';
+/* Comandos ditos por inteiro: “próximo ingrediente”, “passo seguinte” (e “faz seguinte”, como o telefone às vezes ouve) */
+const CMDI='(?:(?:(?<![^\\s])[oae]\\s+)?(?:pr[óo]xim[oa]s? ingredientes?|ingredientes? seguintes?|pr[óo]ximo passo)'+END+'(?:\\s+[ae](?=\\s+\\d))?)';
+const CMDS='(?:'+NAT+'\\b(?:pr[óo]ximo passo|(?:passo|passa|passos|faz|faço) seguinte)'+END+')';
+const BREAKI=new RegExp('\\s*(?:'+CMDI+'|\\bnova linha\\b|\\bpr[óo]xim[oa]'+END+'|^seguinte'+END+'|;|\\n)\\s*','i');
+const BREAKS=new RegExp('\\s*(?:'+CMDS+'|\\bnova linha\\b|'+NAT+'\\bpr[óo]ximo'+END+'(?!\\s+(?:d[eoa]s?|a|ao|à)\\s)|^seguinte'+END+'|;|\\n)\\s*','i');
+const HASI=new RegExp('(?:^|\\s)'+CMDI,'i'), HASS=new RegExp(CMDS,'i');
+/* Linhas escritas ou ditadas no formulário: separa só as que trazem um comando; com all, também as que juntam vários itens */
+function splitLines(text,kind,all){
+  const f=kind==='i'?toIngredients:toSteps, has=kind==='i'?HASI:HASS, ls=text.normalize('NFC').split(/\r?\n/), one=ls.filter(l=>l.trim()).length===1;
+  const any=ls.some(l=>has.test(l));
+  return ls.flatMap(l=>l.trim()&&!/:\s*$/.test(l)&&(has.test(l)||all&&!any&&(one||(kind==='i'?splitByQuantity(l).length>1:l.length>160)))?f([l]):[l]).join('\n');
+}
 const UNDO=/^(?:apagar?|remover?|tirar?) (?:o )?[úu]ltim[oa](?: ingrediente| passo)?[.!]?$/i;
 const tidy=s=>s.replace(/^[\s,.;:–-]+|[\s,;:.–-]+$/g,'').replace(/\s+/g,' ').replace(/(\d)\s*(?:gramas|grama)\b/gi,'$1 g').replace(/(\d)\s*(?:mililitros?)\b/gi,'$1 ml');
 const openEnd=s=>/(?:^|\s)(de|do|da|dos|das|com|e|ou|para|em|a|o|as|os|um|uma|no|na)$/i.test(s)||s.split(/\s+/).every(t=>isNum(t)||UNIT.test(t)||/^e$/i.test(t));
@@ -100,7 +112,7 @@ function toIngredients(segs){
   const out=[]; let joined=false;
   for(const seg of segs){
     if(UNDO.test(seg.trim())){ out.pop(); continue; }
-    for(const [k,p] of seg.split(BREAK).entries()) for(const c of p.split(/,(?!\d)\s*|\.(?!\d)\s*/)){
+    for(const [k,p] of seg.normalize('NFC').split(BREAKI).entries()) for(const c of p.split(/,(?!\d)\s*|\.(?!\d)\s*/)){
       let raw=c.trim(); if(!raw) continue;
       if(GROUP.test(raw)){ const w=raw.replace(GROUP,'').split(/\s+/), n=w.findIndex(isNum), h=n<0?w:w.slice(0,n); if(h.length) out.push(tidy(h.join(' '))+':'); raw=n<0?'':w.slice(n).join(' '); if(!raw) continue; out.push(...splitByQuantity(raw)); continue; }
       const last=out[out.length-1];
@@ -117,10 +129,10 @@ function toSteps(segs){
   const out=[]; let open=false;
   for(const seg of segs){
     if(UNDO.test(seg.trim())){ out.pop(); open=false; continue; }
-    seg.replace(/\s*\bponto final\b/gi,'.').split(BREAK).forEach((p,k)=>{
+    seg.normalize('NFC').replace(/\s*\bponto final\b/gi,'.').split(BREAKS).forEach((p,k)=>{
       if(k) open=false;
       for(const c of p.split(/(?<=[^\d\s])\.(?:\s+|$)/)) for(const d of c.split(STEPCUT)){
-        const t=tidy(d); if(!t) continue;
+        const t=tidy(d); if(!t||/^(?:e |e)?(?:depois|ent[ãa]o|a seguir)?$/i.test(t)) continue;
         if(GROUP.test(t)){ out.push(t.replace(GROUP,'')+':'); open=false; continue; }
         if(open&&(GOESON.test(t+' ')||openEnd(out[out.length-1]))) out[out.length-1]+=' '+t.charAt(0).toLowerCase()+t.slice(1); else out.push(t);
         open=true;
@@ -134,7 +146,7 @@ function toSteps(segs){
 function toRecipe(segs){
   const r={t:[],i:[],p:[]}; let at='t';
   const M=/(^|[\s,.])(t[íi]tulo|ingredientes|prepara[çc][ãa]o|preparo|modo de (?:preparo|preparar|preparação))(?=$|[\s,.:])/i;
-  for(let s of segs){ let m; while((m=M.exec(s))){ const b=s.slice(0,m.index).trim(); if(b) r[at].push(b); at=/^t/i.test(m[2])?'t':/^i/i.test(m[2])?'i':'p'; s=s.slice(m.index+m[0].length); } if(s.trim()) r[at].push(s.trim()); }
+  for(let s of segs){ s=s.normalize('NFC'); let m; while((m=M.exec(s))){ const b=s.slice(0,m.index).trim(); if(b) r[at].push(b); at=/^t/i.test(m[2])?'t':/^i/i.test(m[2])?'i':'p'; s=s.slice(m.index+m[0].length); } if(s.trim()) r[at].push(s.trim()); }
   const t=tidy(r.t.join(' ')); return {title:t.charAt(0).toUpperCase()+t.slice(1),ingredients:toIngredients(r.i),steps:toSteps(r.p)};
 }
 
