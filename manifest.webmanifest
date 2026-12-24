@@ -4,8 +4,8 @@
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#ffffff",
- "theme_color": "#120d0b",
+ "background_color": "#ffe3b3",
+ "theme_color": "#1c1613",
  "icons": [
   {
    "src": "panela-192.png",
