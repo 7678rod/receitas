@@ -227,6 +227,20 @@ main{min-width:0}
 .cooknav #cookNext{flex:2}
 .cooknav .btn:disabled{cursor:default;opacity:.45}
 
+/* Ditar receita */
+.dparts{display:flex;flex-wrap:wrap;gap:8px}
+#dictDlg .chip{box-shadow:none;pointer-events:auto;padding:10px 17px}
+.dgo{height:54px;font-size:1.05rem}
+.dgo.on{background:var(--ink);color:#ffe3b3}
+#dictSt{min-height:1.5em;margin:0}
+.dhelp{border:1px solid var(--line);border-radius:14px;padding:11px 16px;font-size:.93rem}
+.dhelp summary{cursor:pointer;font-weight:600}
+.dhelp dt{margin-top:12px}.dhelp dd{margin:3px 0 0;padding-left:12px;border-left:3px solid #fbb931}
+.dhelp ul{margin:14px 0 2px;padding-left:1.2em}.dhelp li{padding:2px 0}
+.dout{background:var(--tag);border-radius:14px;padding:14px 16px;overflow-wrap:anywhere}
+.dout b{display:block;margin-top:10px}.dout b:first-child{margin-top:0;font-size:1.15rem;letter-spacing:-.02em}
+.dout ul,.dout ol{margin:4px 0 0;padding-left:1.35em}.dout li.g{list-style:none;margin-left:-1.35em;font-weight:600;padding-top:6px}
+
 /* Sincronização */
 .topbtns{display:flex;gap:10px}
 #cloud{position:relative}
@@ -491,12 +505,29 @@ footer .linkbtn:hover{color:var(--hot)}
   </form>
 </dialog>
 
+<dialog id="dictDlg" class="narrow" aria-labelledby="dictH">
+  <div class="dform">
+    <h2 id="dictH">Ditar receita</h2>
+    <details class="dhelp"><summary>Como ditar bem</summary><div id="dictHelp"></div></details>
+    <p class="lab">Toque na parte que vai ditar, ou diga o seu nome</p>
+    <div class="dparts" id="dictPart" role="group" aria-label="Parte da receita"><button type="button" class="chip" data-m="título">Título</button><button type="button" class="chip" data-m="ingredientes">Ingredientes</button><button type="button" class="chip" data-m="preparação">Preparação</button></div>
+    <button type="button" class="btn primary dgo" id="dictGo">Começar a ditar</button>
+    <p id="dictSt" class="muted" role="status"></p>
+    <label>Texto ouvido<small>pode corrigir aqui, ou usar o microfone do teclado</small><textarea id="dictRaw" rows="5"></textarea></label>
+    <div class="dout" id="dictOut" aria-live="off"></div>
+    <label>Sotaque<select id="dictLang"><option value="pt-PT">Português de Portugal</option><option value="pt-BR">Português do Brasil</option></select></label>
+    <p class="muted small">Ao ditar, a voz pode ser enviada ao serviço de reconhecimento do navegador (Apple ou Google).</p>
+    <div class="actions"><button type="button" class="btn ghost" id="dictNo">Cancelar</button><button type="button" class="btn primary" id="dictOk">Rever e salvar</button></div>
+  </div>
+</dialog>
+
 <dialog id="newDlg" class="narrow">
   <div class="dform">
     <h2>Nova receita</h2>
     <div class="choices">
       <button type="button" class="choice" id="nImport"><b>Importar de site</b><span>Cole o endereço de uma receita; a app importa os dados e traduz automaticamente para português.</span></button>
       <button type="button" class="choice" id="nWrite"><b>Escrever receita</b><span>Escreva a sua própria receita, com ingredientes, preparação e fotos.</span></button>
+      <button type="button" class="choice" id="nDict"><b>Ditar receita</b><span>Diga a receita em voz alta; a app separa os ingredientes e os passos, e você corrige antes de salvar.</span></button>
     </div>
     <div class="actions"><button type="button" class="btn ghost" id="nCancel">Cancelar</button></div>
   </div>
@@ -2033,6 +2064,139 @@ $('#chips').onclick=e=>{ const b=e.target.closest('.chip'); if(!b) return;
 $('#clearF').onclick=()=>{ state.cuisines.clear(); state.courses.clear(); state.diet=state.rating=state.made=state.origin='all'; state.q=''; $('#q').value='';
   document.body.classList.remove('drawer'); if(location.hash.startsWith('#r/')) location.hash=''; else renderAll(); };
 const newDlg=$('#newDlg');
+/* ---------- Ditar receita ---------- */
+const DIT=(()=>{
+/* Separa em linhas o que foi ditado. Entrada: lista de trechos (uma pausa separa cada trecho). */
+const NUM={um:1,uma:1,dois:2,duas:2,'três':3,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quatorze:14,quinze:15,dezasseis:16,dezesseis:16,dezassete:17,dezessete:17,dezoito:18,dezanove:19,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100,duzentos:200,duzentas:200,trezentos:300,trezentas:300,quatrocentos:400,quatrocentas:400,quinhentos:500,quinhentas:500,seiscentos:600,seiscentas:600,setecentos:700,setecentas:700,oitocentos:800,oitocentas:800,novecentos:900,novecentas:900};
+const UNIT=/^(g|gr|gramas?|kg|quilos?|quilogramas?|mg|ml|mililitros?|cl|dl|l|litros?|colher(es)?|ch[áa]venas?|x[íi]caras?|copos?|dentes?|pitadas?|latas?|pacotes?|fatias?|folhas?|ramos?|molhos?|punhados?|fios?|unidades?|cubos?|saquetas?)$/i;
+const isNum=t=>/^\d+([.,\/]\d+)?$|^[½¼¾⅓⅔]$/.test(t)||t.toLowerCase() in NUM||/^mei[ao]$/i.test(t);
+const LINK=/^(de|do|da|dos|das|com|ou|a|à|até|por|para|em|no|na|cada|tipo|uns|umas|sem|x)$/i;
+/* “duzentos e cinquenta” → 250 */
+function digits(ts){
+  const out=[];
+  for(let i=0;i<ts.length;i++){
+    const k=ts[i].toLowerCase();
+    if(!(k in NUM)||/^(pouco|pouca|pouquinho|bocado|bocadinho)$/i.test(ts[i+1]||'')||(NUM[k]===1&&/^(com|em|de|por|para|e)$/i.test(ts[i-1]||''))){ out.push(ts[i]); continue; }
+    let v=NUM[k], low=v%100===0?100:v%10===0&&v>=20?10:1;
+    while(low>1&&/^e$/i.test(ts[i+1]||'')){ const n=NUM[(ts[i+2]||'').toLowerCase()]; if(!n||n>=low) break; v+=n; low=n%10===0&&n>=20?10:1; i+=2; }
+    if(/^mil$/i.test(ts[i+1]||'')){ v*=1000; i++; }
+    out.push(String(v));
+  }
+  return out;
+}
+function splitByQuantity(line){
+  const ts=digits(line.split(/\s+/).filter(Boolean)), out=[]; let cur=[], noun=false, num=false;
+  for(let i=0;i<ts.length;i++){
+    const t=ts[i], prev=cur[cur.length-1]||'', prev2=cur[cur.length-2]||'';
+    if(isNum(t)&&num&&noun){
+      const and=/^e$/i.test(prev), half=/^mei[ao]$/i.test(t);
+      if(!LINK.test(prev)&&!(and&&(half||isNum(prev2)||UNIT.test(prev2)&&/^quartos?$/i.test(ts[i+1]||'')))){ if(and) cur.pop(); out.push(cur.join(' ')); cur=[]; noun=false; num=false; }
+    }
+    if(isNum(t)) num=true; else if(!UNIT.test(t)&&!LINK.test(t)&&!/^e$/i.test(t)) noun=true;
+    cur.push(t);
+  }
+  if(cur.length) out.push(cur.join(' '));
+  return out;
+}
+const BREAK=/\s*(?:\bnova linha\b|\bpr[óo]xim[oa](?: ingrediente| passo)?(?![a-zà-ú])|\bseguinte(?![a-zà-ú])|;|\n)\s*/i;
+const UNDO=/^(?:apagar?|remover?|tirar?) (?:o )?[úu]ltim[oa](?: ingrediente| passo)?[.!]?$/i;
+const tidy=s=>s.replace(/^[\s,.;:–-]+|[\s,;:.–-]+$/g,'').replace(/\s+/g,' ').replace(/(\d)\s*(?:gramas|grama)\b/gi,'$1 g').replace(/(\d)\s*(?:mililitros?)\b/gi,'$1 ml');
+const openEnd=s=>/(?:^|\s)(de|do|da|dos|das|com|e|ou|para|em|a|o|as|os|um|uma|no|na)$/i.test(s)||s.split(/\s+/).every(t=>isNum(t)||UNIT.test(t)||/^e$/i.test(t));
+/* “secção para o molho” cria um subtítulo: “Para o molho:” */
+const GROUP=/^(?:nova )?(?:sec[çc][ãa]o|se[çc][ãa]o|sess[ãa]o|grupo)\s+(?:d[aeo]s?\s+(?=massa|recheio|cobertura|molho))?/i;
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function toIngredients(segs){
+  const out=[]; let joined=false;
+  for(const seg of segs){
+    if(UNDO.test(seg.trim())){ out.pop(); continue; }
+    for(const [k,p] of seg.split(BREAK).entries()) for(const c of p.split(/,(?!\d)\s*|\.(?!\d)\s*/)){
+      let raw=c.trim(); if(!raw) continue;
+      if(GROUP.test(raw)){ const w=raw.replace(GROUP,'').split(/\s+/), n=w.findIndex(isNum), h=n<0?w:w.slice(0,n); if(h.length) out.push(tidy(h.join(' '))+':'); raw=n<0?'':w.slice(n).join(' '); if(!raw) continue; out.push(...splitByQuantity(raw)); continue; }
+      const last=out[out.length-1];
+      if(k===0&&last&&!last.endsWith(':')&&(openEnd(last)||/^(de|do|da|dos|das)\s/i.test(raw))){ out.pop(); out.push(...splitByQuantity(last+' '+raw)); }
+      else out.push(...splitByQuantity(raw));
+    }
+  }
+  return out.map(s=>s.endsWith(':')?s:tidy(s)).filter(Boolean).map(cap);
+}
+/* Passos: separam “próximo passo”, o ponto final, “depois/em seguida/por fim” e as pausas; uma pausa a meio da frase não separa */
+const STEPCUT=/\s*(?:[,;]\s*)?(?:\be\s+)?(?=\b(?:depois(?!\s+d[eoa]s?\b)|em seguida|de seguida|por fim|finalmente)\b)/i;
+const GOESON=/^(?:e(?!m seguida)|ou|até|com|sem|durante|por(?! fim)|para|de(?! seguida)|do|da|dos|das|em(?! seguida)|no|na|num|numa|ao|à|que|mexendo|sempre)\s/i;
+function toSteps(segs){
+  const out=[]; let open=false;
+  for(const seg of segs){
+    if(UNDO.test(seg.trim())){ out.pop(); open=false; continue; }
+    seg.replace(/\s*\bponto final\b/gi,'.').split(BREAK).forEach((p,k)=>{
+      if(k) open=false;
+      for(const c of p.split(/(?<=[^\d\s])\.(?:\s+|$)/)) for(const d of c.split(STEPCUT)){
+        const t=tidy(d); if(!t) continue;
+        if(GROUP.test(t)){ out.push(t.replace(GROUP,'')+':'); open=false; continue; }
+        if(open&&(GOESON.test(t+' ')||openEnd(out[out.length-1]))) out[out.length-1]+=' '+t.charAt(0).toLowerCase()+t.slice(1); else out.push(t);
+        open=true;
+      }
+      if(/\.\s*$/.test(p)) open=false;
+    });
+  }
+  return out.map(s=>cap(s)+(s.endsWith(':')?'':'.'));
+}
+/* Receita inteira: “título …”, “ingredientes …”, “preparação …” */
+function toRecipe(segs){
+  const r={t:[],i:[],p:[]}; let at='t';
+  const M=/(^|[\s,.])(t[íi]tulo|ingredientes|prepara[çc][ãa]o|preparo|modo de (?:preparo|preparar|preparação))(?=$|[\s,.:])/i;
+  for(let s of segs){ let m; while((m=M.exec(s))){ const b=s.slice(0,m.index).trim(); if(b) r[at].push(b); at=/^t/i.test(m[2])?'t':/^i/i.test(m[2])?'i':'p'; s=s.slice(m.index+m[0].length); } if(s.trim()) r[at].push(s.trim()); }
+  const t=tidy(r.t.join(' ')); return {title:t.charAt(0).toUpperCase()+t.slice(1),ingredients:toIngredients(r.i),steps:toSteps(r.p)};
+}
+return {toRecipe,toIngredients,toSteps};
+})();
+(()=>{
+  const dlg=$('#dictDlg'), raw=$('#dictRaw'), go=$('#dictGo'), LANG_KEY='receitas-ditado';
+  const API=window.SpeechRecognition||window.webkitSpeechRecognition, android=/Android/i.test(navigator.userAgent);
+  const WHY={'not-allowed':'O microfone não foi autorizado. Verifique a permissão nos ajustes.','service-not-allowed':'Este aparelho não permite o reconhecimento de voz aqui. Toque no texto abaixo e use o microfone do teclado.','language-not-supported':'Esta língua não está disponível para reconhecimento neste aparelho.','audio-capture':'Não foi encontrado nenhum microfone.','network':'Sem ligação ao serviço de reconhecimento. Use o microfone do teclado.'};
+  let on=false, rec=null, fails=0, lock=null;
+  let lang=/^pt-BR/i.test(navigator.language||'')?'pt-BR':'pt-PT'; try{ const v=localStorage.getItem(LANG_KEY); if(v==='pt-PT'||v==='pt-BR') lang=v; }catch(e){}
+  $('#dictLang').value=lang;
+  const EX=[['título arroz de tomate ingredientes dois tomates uma cebola preparação refogue a cebola próximo passo junte o arroz','“Título”, “ingredientes” e “preparação” mudam de parte. Evite-as no meio das frases.'],
+    ['ingredientes duzentos gramas de farinha três ovos sal próximo pimenta','Diga a quantidade antes do nome. Sem quantidade, diga “próximo” ou faça uma pausa.'],
+    ['ingredientes secção para o molho próximo dois tomates','“Secção” cria um grupo.'],
+    ['preparação bata os ovos depois junte a farinha próximo passo leve ao forno','“Próximo passo” é o mais seguro. “Depois”, “em seguida” e “por fim” também separam.']];
+  const segs=()=>raw.value.split('\n').map(t=>t.trim()).filter(Boolean), recipe=()=>DIT.toRecipe(segs());
+  const li=(a,t)=>`<${t}>${a.map(x=>`<li${x.endsWith(':')?' class="g"':''}>${esc(x)}</li>`).join('')}</${t}>`;
+  const html=x=>(x.title?`<b>${esc(x.title)}</b>`:'')+(x.ingredients.length?'<b>Ingredientes</b>'+li(x.ingredients,'ul'):'')+(x.steps.length?'<b>Preparação</b>'+li(x.steps,'ol'):'');
+  $('#dictHelp').innerHTML='<dl>'+EX.map(([t,w])=>`<dt>“${esc(t)}”</dt><dd class="dout">${html(DIT.toRecipe([t]))}</dd><dd class="muted">${w}</dd>`).join('')+'</dl><ul><li>Para corrigir, faça uma pausa e diga “apagar último”.</li><li>Fale a um ritmo normal, perto do telefone e sem ruído.</li><li>Não faça pausa entre a quantidade e o nome.</li><li>Confirme sempre as quantidades e as temperaturas.</li></ul>';
+  const say=t=>{ $('#dictSt').textContent=t; };
+  function draw(){
+    const x=recipe(), h=html(x); $('#dictOut').innerHTML=h||'<span class="muted">A receita aparece aqui, já separada.</span>'; $('#dictOk').disabled=!h;
+    const m=[...raw.value.matchAll(/(^|[\s,.])(t[íi]tulo|ingredientes|prepara[çc][ãa]o|preparo|modo de prepar)/gi)].pop(), k=m?m[2].charAt(0).toLowerCase():'t';
+    document.querySelectorAll('#dictPart .chip').forEach(b=>{ const a=b.dataset.m.charAt(0)===(k==='m'?'p':k); b.classList.toggle('on',a); b.setAttribute('aria-pressed',a); });
+  }
+  function add(t){ t=t.trim(); if(!t) return; raw.value+=(raw.value&&!raw.value.endsWith('\n')?'\n':'')+t; raw.scrollTop=raw.scrollHeight; draw(); }
+  function listen(){
+    rec=new API(); const me=rec; let done=0, tail='', last='';
+    rec.lang=$('#dictLang').value; rec.interimResults=true; rec.continuous=!android;
+    rec.onstart=()=>say('A ouvir… fale agora.');
+    rec.onresult=e=>{ if(!dlg.open) return; fails=0; tail='';
+      for(let i=0;i<e.results.length;i++){ const t=e.results[i][0].transcript;
+        if(e.results[i].isFinal){ if(i>=done){ done=i+1; if(t.trim()!==last){ last=t.trim(); add(t); } } } else tail+=t; }
+      say(tail?'“'+tail.trim()+'”':'A ouvir…'); };
+    rec.onerror=e=>{ if(e.error==='no-speech'||e.error==='aborted') return; if(e.error!=='network'||++fails>2) stop(WHY[e.error]||'Erro no reconhecimento: '+e.error); };
+    rec.onend=()=>{ if(tail&&dlg.open) add(tail); tail=''; if(on&&rec===me){ if(++fails>12) stop('Parei, por não ouvir nada.'); else setTimeout(()=>{ if(on&&rec===me) listen(); },250); } };
+    try{ rec.start(); }catch(x){ stop('Não foi possível iniciar. Use o microfone do teclado.'); }
+  }
+  function stop(t){ on=false; go.classList.remove('on'); go.textContent=raw.value.trim()?'Continuar a ditar':'Começar a ditar'; say(t||''); if(rec) try{ rec.stop(); }catch(x){} if(lock){ lock.release().catch(()=>{}); lock=null; } }
+  go.onclick=()=>{ if(on){ stop(); return; }
+    on=true; fails=0; go.classList.add('on'); go.textContent='Parar'; say('A pedir o microfone…'); listen();
+    if(on&&navigator.wakeLock) navigator.wakeLock.request('screen').then(l=>{ on?lock=l:l.release().catch(()=>{}); }).catch(()=>{}); };
+  $('#dictPart').onclick=e=>{ const b=e.target.closest('.chip'); if(b&&!b.classList.contains('on')) add(b.dataset.m); };
+  $('#dictLang').onchange=e=>{ try{ localStorage.setItem(LANG_KEY,e.target.value); }catch(x){} if(on) stop('Sotaque alterado. Toque para continuar.'); };
+  raw.oninput=draw;
+  const leave=()=>{ if(raw.value.trim()&&!confirm('Descartar o que ditou?')) return; dlg.close(); };
+  $('#dictNo').onclick=leave; dlg.addEventListener('cancel',e=>{ e.preventDefault(); leave(); });
+  dlg.addEventListener('close',()=>stop()); document.addEventListener('visibilitychange',()=>{ if(on&&document.visibilityState!=='visible') stop('Parei ao sair da app. Toque para continuar.'); });
+  $('#dictOk').onclick=()=>{ if(on){ stop('A terminar…'); setTimeout(finish,700); } else finish(); };
+  function finish(){ if(!dlg.open) return; const x=recipe(); dlg.close(); openEditor({title:x.title,ingredients:x.ingredients,steps:x.steps,photos:[]},true); $('#eTitle').textContent='Nova receita'; }
+  $('#nDict').onclick=()=>{ newDlg.close(); raw.value=''; $('.dhelp').open=false; draw(); dlg.showModal(); go.hidden=!API; stop(API?'':'Este navegador não tem reconhecimento de voz. Toque no texto abaixo e use o microfone do teclado.'); (API?go:raw).focus(); };
+})();
+
 $('#newBtn').onclick=()=>newDlg.showModal();
 $('#nCancel').onclick=()=>newDlg.close();
 $('#nImport').onclick=()=>{ newDlg.close(); openLinkDlg(); };
