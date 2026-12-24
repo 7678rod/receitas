@@ -480,6 +480,15 @@ footer .linkbtn:hover{color:var(--hot)}
   </form>
 </dialog>
 
+<dialog id="dupDlg" class="narrow" aria-labelledby="dupH">
+  <form id="dupF" class="dform" novalidate>
+    <h2 id="dupH">Duplicar receita</h2>
+    <label>Título da nova versão<input name="title" autocomplete="off"></label>
+    <p class="ferr" id="dupErr" role="alert"></p>
+    <div class="actions"><button type="button" class="btn ghost" id="dupNo">Cancelar</button><button type="submit" class="btn primary">Duplicar e editar</button></div>
+  </form>
+</dialog>
+
 <dialog id="newDlg" class="narrow">
   <div class="dform">
     <h2>Nova receita</h2>
@@ -806,7 +815,7 @@ function showDetail(r,keepScroll){
     ${toggle}${trnote}${src}
     ${body}
     <p class="busy" id="dMsg"></p>
-    <div class="dact bottom"><button class="btn ghost" id="dEdit">Editar</button>${isLink(r)?'<button class="btn ghost" id="dImp">Importar receita do site</button>':''}${canTranslate(r)?'<button class="btn ghost" id="dTr">Traduzir</button>':''}<button class="btn ghost" id="dPrint">Imprimir</button><button class="btn ghost" id="dPdf">Gerar PDF</button><button class="btn ghost danger" id="dDel">Excluir</button></div>
+    <div class="dact bottom"><button class="btn ghost" id="dEdit">Editar</button><button class="btn ghost" id="dDup">Duplicar</button>${isLink(r)?'<button class="btn ghost" id="dImp">Importar receita do site</button>':''}${canTranslate(r)?'<button class="btn ghost" id="dTr">Traduzir</button>':''}<button class="btn ghost" id="dPrint">Imprimir</button><button class="btn ghost" id="dPdf">Gerar PDF</button><button class="btn ghost danger" id="dDel">Excluir</button></div>
     ${cookable?'<div class="cookbar"><button class="btn primary" id="dCook">Cozinhar passo a passo</button></div>':''}
   </article>`;
   $('#listView').hidden=true; el.hidden=false; setReading(true); if(!keepScroll) scroller().scrollTop=0;
@@ -820,6 +829,7 @@ function showDetail(r,keepScroll){
   if($('#dImp')) $('#dImp').onclick=()=>importFromSite(r.id);
   if($('#dTr')) $('#dTr').onclick=()=>translateExisting(r.id);
   if(flash){ $('#dMsg').textContent=flash; flash=''; }
+  $('#dDup').onclick=()=>askDuplicate(r);
   $('#dDel').onclick=()=>deleteRecipe(r);
   el.querySelectorAll('.tg button').forEach(b=>b.onclick=()=>{ curLang=b.dataset.l; showDetail(r,true); });
   el.querySelectorAll('.st').forEach(b=>b.onclick=()=>{
@@ -879,11 +889,28 @@ async function addPhotosTo(id,files){
 
 /* ---------- Edição ---------- */
 const editor=$('#editor');
-let editing=null, draft=[];
-function openEditor(r){
-  editing=r||null;
+let editing=null, draft=[], seed=null; /* seed: base de uma receita duplicada, ainda por guardar */
+/* Duplicar: pede o título e abre a cópia no editor; só passa a existir ao guardar */
+const dupDlg=$('#dupDlg'); let dupOf=null;
+function askDuplicate(r){
+  dupOf=r; const f=$('#dupF').elements.title, has=t=>recipes.some(x=>norm(x.title||'')===norm(t));
+  let n=2, base=(r.title||'').replace(/ \(versão \d+\)$/,''); while(has(`${base} (versão ${n})`)) n++;
+  f.value=`${base} (versão ${n})`; $('#dupErr').textContent='';
+  dupDlg.showModal(); f.focus(); f.select();
+}
+$('#dupNo').onclick=()=>dupDlg.close();
+$('#dupF').addEventListener('submit',e=>{
+  e.preventDefault();
+  const f=e.target.elements.title, t=f.value.trim(), err=!t?'Indique um título.':recipes.some(x=>norm(x.title||'')===norm(t))?'Já existe uma receita com este título.':'';
+  $('#dupErr').textContent=err; if(err){ f.focus(); return; }
+  const {id,created,updated,rating,made,todo,...rest}=recipes.find(x=>x.id===dupOf.id)||dupOf;
+  dupDlg.close();
+  openEditor({...rest,title:t,photos:(rest.photos||[]).map(p=>({...p,id:uid()}))},true);
+});
+function openEditor(r,copy){
+  editing=copy?null:r||null; seed=copy?r:null;
   const F=$('#ef').elements; $('#ef').reset(); $('#eErr').textContent='';
-  $('#eTitle').textContent=r?'Editar receita':'Nova receita';
+  $('#eTitle').textContent=copy?'Nova versão':r?'Editar receita':'Nova receita';
   if(r){
     F.title.value=r.title||''; F.cuisine.value=r.cuisine||''; F.time.value=r.time||''; F.servings.value=r.servings||'';
     F.url.value=r.source?r.source.url:''; F.author.value=r.author||''; F.course.value=r.course||'';
@@ -897,7 +924,7 @@ function openEditor(r){
 /* Mostra no editor o que a deteção automática conclui */
 function autoDietLabel(){
   const F=$('#ef').elements;
-  const g=guessDiet({title:F.title.value,ingredients:lines(F.ingredients.value),orig:editing&&editing.orig});
+  const g=guessDiet({title:F.title.value,ingredients:lines(F.ingredients.value),orig:(editing||seed||{}).orig});
   F.diet.options[0].textContent='Automático'+(g==='veg'?' (vegetariana)':g==='nonveg'?' (não vegetariana)':'');
 }
 $('#ef').elements.ingredients.addEventListener('input',autoDietLabel);
@@ -1004,7 +1031,7 @@ $('#ef').addEventListener('submit',async e=>{
   let source=null;
   try{ source=parseUrl(F.url.value); }catch(x){ err.textContent='O endereço da fonte não é válido (ex.: https://site.com/receita).'; F.url.focus(); return; }
   const now=Date.now();
-  const r={...(editing||{id:uid(),created:now}),
+  const r={...(editing||{...seed,id:uid(),created:now}),
     title:F.title.value.trim(), cuisine:F.cuisine.value.trim(), time:F.time.value.trim(), servings:F.servings.value.trim(), author:F.author.value.trim(), course:F.course.value.trim(),
     synopsis:F.synopsis.value.trim(), ingredients:lines(F.ingredients.value),
     steps:lines(F.steps.value).map(s=>s.replace(/^\d+\s*[.)–-]\s*/,'')),
