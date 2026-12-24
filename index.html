@@ -231,9 +231,6 @@ main{min-width:0}
 /* Ditar receita */
 .dparts{display:flex;flex-wrap:wrap;gap:8px}
 #dictDlg .chip{box-shadow:none;pointer-events:auto;padding:10px 17px}
-.dgo{height:54px;font-size:1.05rem}
-.dgo.on{background:var(--ink);color:#ffe3b3}
-#dictSt{min-height:1.5em;margin:0}
 .dhelp{border:1px solid var(--line);border-radius:14px;padding:11px 16px;font-size:.93rem}
 .dhelp summary{cursor:pointer;font-weight:600}
 .dhelp dt{margin-top:12px}.dhelp dd{margin:3px 0 0;padding-left:12px;border-left:3px solid #fbb931}
@@ -511,15 +508,11 @@ footer .linkbtn:hover{color:var(--hot)}
 <dialog id="dictDlg" class="narrow" aria-labelledby="dictH">
   <div class="dform">
     <h2 id="dictH">Ditar receita</h2>
-    <details class="dhelp"><summary>Como ditar bem</summary><div id="dictHelp"></div></details>
-    <p class="lab">Toque na parte que vai ditar, ou diga o seu nome</p>
+    <p class="muted">Toque no campo e depois no microfone do teclado. Diga “título”, “ingredientes” e “preparação” para mudar de parte.</p>
+    <textarea id="dictRaw" rows="5" aria-label="Texto ditado" placeholder="Título arroz de tomate, ingredientes…"></textarea>
     <div class="dparts" id="dictPart" role="group" aria-label="Parte da receita"><button type="button" class="chip" data-m="título">Título</button><button type="button" class="chip" data-m="ingredientes">Ingredientes</button><button type="button" class="chip" data-m="preparação">Preparação</button></div>
-    <button type="button" class="btn primary dgo" id="dictGo">Começar a ditar</button>
-    <p id="dictSt" class="muted" role="status"></p>
-    <label>Texto ouvido<small>pode corrigir aqui, ou usar o microfone do teclado</small><textarea id="dictRaw" rows="5"></textarea></label>
     <div class="dout" id="dictOut" aria-live="off"></div>
-    <label>Sotaque<select id="dictLang"><option value="pt-PT">Português de Portugal</option><option value="pt-BR">Português do Brasil</option></select></label>
-    <p class="muted small">Ao ditar, a voz pode ser enviada ao serviço de reconhecimento do navegador (Apple ou Google).</p>
+    <details class="dhelp"><summary>Como ditar bem</summary><div id="dictHelp"></div></details>
     <div class="actions"><button type="button" class="btn ghost" id="dictNo">Cancelar</button><button type="button" class="btn primary" id="dictOk">Rever e salvar</button></div>
   </div>
 </dialog>
@@ -530,7 +523,7 @@ footer .linkbtn:hover{color:var(--hot)}
     <div class="choices">
       <button type="button" class="choice" id="nImport"><b>Importar de site</b><span>Cole o endereço de uma receita; a app importa os dados e traduz automaticamente para português.</span></button>
       <button type="button" class="choice" id="nWrite"><b>Escrever receita</b><span>Escreva a sua própria receita, com ingredientes, preparação e fotos.</span></button>
-      <button type="button" class="choice" id="nDict"><b>Ditar receita</b><span>Diga a receita em voz alta; a app separa os ingredientes e os passos, e você corrige antes de salvar.</span></button>
+      <button type="button" class="choice" id="nDict"><b>Ditar receita</b><span>Dite com o microfone do teclado; a app separa os ingredientes e os passos, e você corrige antes de salvar.</span></button>
     </div>
     <div class="actions"><button type="button" class="btn ghost" id="nCancel">Cancelar</button></div>
   </div>
@@ -2173,52 +2166,29 @@ function toRecipe(segs){
 return {toRecipe,toIngredients,toSteps,splitLines};
 })();
 (()=>{
-  const dlg=$('#dictDlg'), raw=$('#dictRaw'), go=$('#dictGo'), LANG_KEY='receitas-ditado';
-  const API=window.SpeechRecognition||window.webkitSpeechRecognition, android=/Android/i.test(navigator.userAgent);
-  const WHY={'not-allowed':'O microfone não foi autorizado. Verifique a permissão nos ajustes.','service-not-allowed':'Este aparelho não permite o reconhecimento de voz aqui. Toque no texto abaixo e use o microfone do teclado.','language-not-supported':'Esta língua não está disponível para reconhecimento neste aparelho.','audio-capture':'Não foi encontrado nenhum microfone.','network':'Sem ligação ao serviço de reconhecimento. Use o microfone do teclado.'};
-  let on=false, rec=null, fails=0, lock=null;
-  let lang=/^pt-BR/i.test(navigator.language||'')?'pt-BR':'pt-PT'; try{ const v=localStorage.getItem(LANG_KEY); if(v==='pt-PT'||v==='pt-BR') lang=v; }catch(e){}
-  $('#dictLang').value=lang;
+  const dlg=$('#dictDlg'), raw=$('#dictRaw');
   const EX=[['título arroz de tomate ingredientes dois tomates uma cebola preparação refogue a cebola próximo passo junte o arroz','“Título”, “ingredientes” e “preparação” mudam de parte. Evite-as no meio das frases.'],
-    ['ingredientes duzentos gramas de farinha três ovos sal próximo pimenta','Diga a quantidade antes do nome. Sem quantidade, diga “próximo” ou faça uma pausa.'],
+    ['ingredientes duzentos gramas de farinha três ovos sal próximo pimenta','Diga a quantidade antes do nome. Sem quantidade, diga “próximo”.'],
     ['ingredientes secção para o molho próximo dois tomates','“Secção” cria um grupo.'],
     ['preparação bata os ovos depois junte a farinha próximo passo leve ao forno','“Próximo passo” é o mais seguro. “Depois”, “em seguida” e “por fim” também separam.']];
   const segs=()=>raw.value.split('\n').map(t=>t.trim()).filter(Boolean), recipe=()=>DIT.toRecipe(segs());
   const li=(a,t)=>`<${t}>${a.map(x=>`<li${x.endsWith(':')?' class="g"':''}>${esc(x)}</li>`).join('')}</${t}>`;
   const html=x=>(x.title?`<b>${esc(x.title)}</b>`:'')+(x.ingredients.length?'<b>Ingredientes</b>'+li(x.ingredients,'ul'):'')+(x.steps.length?'<b>Preparação</b>'+li(x.steps,'ol'):'');
-  $('#dictHelp').innerHTML='<dl>'+EX.map(([t,w])=>`<dt>“${esc(t)}”</dt><dd class="dout">${html(DIT.toRecipe([t]))}</dd><dd class="muted">${w}</dd>`).join('')+'</dl><ul><li>Para corrigir, faça uma pausa e diga “apagar último”.</li><li>Fale a um ritmo normal, perto do telefone e sem ruído.</li><li>Não faça pausa entre a quantidade e o nome.</li><li>Confirme sempre as quantidades e as temperaturas.</li></ul>';
-  const say=t=>{ $('#dictSt').textContent=t; };
+  $('#dictHelp').innerHTML='<dl>'+EX.map(([t,w])=>`<dt>“${esc(t)}”</dt><dd class="dout">${html(DIT.toRecipe([t]))}</dd><dd class="muted">${w}</dd>`).join('')+'</dl><ul><li>Para corrigir, toque no texto e altere-o à mão.</li><li>Se não vir o microfone no teclado do iPhone, ative-o em Ajustes, Geral, Teclado, Ativar Ditado.</li><li>O teclado deve estar em português.</li><li>Fale a um ritmo normal, perto do telefone e sem ruído.</li><li>Não faça pausa entre a quantidade e o nome.</li><li>Confirme sempre as quantidades e as temperaturas.</li></ul>';
   function draw(){
     const x=recipe(), h=html(x); $('#dictOut').innerHTML=h||'<span class="muted">A receita aparece aqui, já separada.</span>'; $('#dictOk').disabled=!h;
     const m=[...raw.value.matchAll(/(^|[\s,.])(t[íi]tulo|ingredientes|prepara[çc][ãa]o|preparo|modo de prepar)/gi)].pop(), k=m?m[2].charAt(0).toLowerCase():'t';
     document.querySelectorAll('#dictPart .chip').forEach(b=>{ const a=b.dataset.m.charAt(0)===(k==='m'?'p':k); b.classList.toggle('on',a); b.setAttribute('aria-pressed',a); });
   }
-  function add(t){ t=t.trim(); if(!t) return; raw.value+=(raw.value&&!raw.value.endsWith('\n')?'\n':'')+t; raw.scrollTop=raw.scrollHeight; draw(); }
-  function listen(){
-    rec=new API(); const me=rec; let done=0, tail='', last='';
-    rec.lang=$('#dictLang').value; rec.interimResults=true; rec.continuous=!android;
-    rec.onstart=()=>say('A ouvir… fale agora.');
-    rec.onresult=e=>{ if(!dlg.open) return; fails=0; tail='';
-      for(let i=0;i<e.results.length;i++){ const t=e.results[i][0].transcript;
-        if(e.results[i].isFinal){ if(i>=done){ done=i+1; if(t.trim()!==last){ last=t.trim(); add(t); } } } else tail+=t; }
-      say(tail?'“'+tail.trim()+'”':'A ouvir…'); };
-    rec.onerror=e=>{ if(e.error==='no-speech'||e.error==='aborted') return; if(e.error!=='network'||++fails>2) stop(WHY[e.error]||'Erro no reconhecimento: '+e.error); };
-    rec.onend=()=>{ if(tail&&dlg.open) add(tail); tail=''; if(on&&rec===me){ if(++fails>12) stop('Parei, por não ouvir nada.'); else setTimeout(()=>{ if(on&&rec===me) listen(); },250); } };
-    try{ rec.start(); }catch(x){ stop('Não foi possível iniciar. Use o microfone do teclado.'); }
-  }
-  function stop(t){ on=false; go.classList.remove('on'); go.textContent=raw.value.trim()?'Continuar a ditar':'Começar a ditar'; say(t||''); if(rec) try{ rec.stop(); }catch(x){} if(lock){ lock.release().catch(()=>{}); lock=null; } }
-  go.onclick=()=>{ if(on){ stop(); return; }
-    on=true; fails=0; go.classList.add('on'); go.textContent='Parar'; say('A pedir o microfone…'); listen();
-    if(on&&navigator.wakeLock) navigator.wakeLock.request('screen').then(l=>{ on?lock=l:l.release().catch(()=>{}); }).catch(()=>{}); };
-  $('#dictPart').onclick=e=>{ const b=e.target.closest('.chip'); if(b&&!b.classList.contains('on')) add(b.dataset.m); };
-  $('#dictLang').onchange=e=>{ try{ localStorage.setItem(LANG_KEY,e.target.value); }catch(x){} if(on) stop('Sotaque alterado. Toque para continuar.'); };
+  /* O ditado é o do teclado do aparelho: a app não pede o microfone */
+  const caret=()=>{ raw.focus(); raw.setSelectionRange(raw.value.length,raw.value.length); };
+  $('#dictPart').onclick=e=>{ const b=e.target.closest('.chip'); if(!b) return; if(!b.classList.contains('on')) raw.value=(raw.value.trim()?raw.value.trimEnd()+'\n':'')+b.dataset.m+' '; draw(); caret(); };
   raw.oninput=draw;
   const leave=()=>{ if(raw.value.trim()&&!confirm('Descartar o que ditou?')) return; dlg.close(); };
   $('#dictNo').onclick=leave; dlg.addEventListener('cancel',e=>{ e.preventDefault(); leave(); });
-  dlg.addEventListener('close',()=>stop()); document.addEventListener('visibilitychange',()=>{ if(on&&document.visibilityState!=='visible') stop('Parei ao sair da app. Toque para continuar.'); });
-  $('#dictOk').onclick=()=>{ if(on){ stop('A terminar…'); setTimeout(finish,700); } else finish(); };
+  $('#dictOk').onclick=()=>finish();
   function finish(){ if(!dlg.open) return; const x=recipe(); dlg.close(); openEditor({title:x.title,ingredients:x.ingredients,steps:x.steps,photos:[]},true); $('#eTitle').textContent='Nova receita'; }
-  $('#nDict').onclick=()=>{ newDlg.close(); raw.value=''; $('.dhelp').open=false; draw(); dlg.showModal(); go.hidden=!API; stop(API?'':'Este navegador não tem reconhecimento de voz. Toque no texto abaixo e use o microfone do teclado.'); (API?go:raw).focus(); };
+  $('#nDict').onclick=()=>{ newDlg.close(); raw.value=''; $('.dhelp').open=false; draw(); dlg.showModal(); caret(); };
 })();
 
 $('#newBtn').onclick=()=>newDlg.showModal();
