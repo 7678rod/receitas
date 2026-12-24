@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Teste de voz">
+<link rel="apple-touch-icon" href="sorriso-180.png">
+<title>Teste de voz · Receitas da São</title>
+<style>
+:root{color-scheme:light;--ink:#1c1613;--mut:#6b6058;--line:#efcf98}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.5 Figtree,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff}
+main{max-width:640px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:1.9rem;line-height:1.1;letter-spacing:-.04em;font-weight:600;margin:0 0 8px}
+h2{font-size:1.15rem;letter-spacing:-.02em;margin:26px 0 8px}
+p{margin:0 0 12px}.m{color:var(--mut);font-size:.93rem}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+button,select{font:inherit;color:inherit}
+.seg button,select,.gh{border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 17px;cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fbb931}
+#go{display:block;width:100%;border:0;border-radius:999px;background:#ea6113;font-weight:600;font-size:1.1rem;padding:17px;cursor:pointer;margin:14px 0 10px}
+#go.on{background:var(--ink);color:#ffe3b3}
+#st{min-height:1.5em;font-weight:500}
+#live{color:var(--mut);min-height:1.5em;font-style:italic}
+textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:14px;padding:12px;min-height:110px;resize:vertical}
+#out{background:#ffe3b3;border-radius:14px;padding:16px 18px;min-height:64px}
+#out ul,#out ol{margin:0;padding-left:1.3em}#out li{padding:3px 0}#out h3{margin:10px 0 4px;font-size:1rem}#out h3:first-child{margin-top:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+:focus-visible{outline:2px solid #b24400;outline-offset:2px}
+</style>
+</head>
+<body><main>
+<h1>Teste de voz</h1>
+<p class="m">Página de experiência: nada aqui altera ou guarda receitas. Ao ditar, a voz pode ser enviada ao serviço de reconhecimento do navegador (Apple ou Google).</p>
+<div class="seg" id="mode" role="group" aria-label="O que vai ditar"><button data-m="i" aria-pressed="true">Ingredientes</button><button data-m="p" aria-pressed="false">Passos</button><button data-m="r" aria-pressed="false">Receita inteira</button></div>
+<p id="tip"></p>
+<label class="m">Sotaque <select id="lang"><option value="pt-PT">Português de Portugal</option><option value="pt-BR">Português do Brasil</option></select></label>
+<button id="go">Começar a ditar</button>
+<p id="st" role="status"></p>
+<p id="live"></p>
+<h2>O que foi ouvido</h2>
+<p class="m">Cada linha é uma pausa. Também pode escrever aqui, ou usar o microfone do teclado.</p>
+<textarea id="raw" aria-label="Texto ouvido"></textarea>
+<h2>Como o app separaria</h2>
+<div id="out"></div>
+<div class="row"><button class="gh" id="clr">Limpar</button><button class="gh" id="cp">Copiar resultado do teste</button></div>
+</main>
+<script>
+(()=>{
+'use strict';
+/* Separa em linhas o que foi ditado. Entrada: lista de trechos (uma pausa separa cada trecho). */
+const NUM={um:1,uma:1,dois:2,duas:2,'três':3,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quatorze:14,quinze:15,dezasseis:16,dezesseis:16,dezassete:17,dezessete:17,dezoito:18,dezanove:19,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100,duzentos:200,duzentas:200,trezentos:300,trezentas:300,quatrocentos:400,quatrocentas:400,quinhentos:500,quinhentas:500,seiscentos:600,seiscentas:600,setecentos:700,setecentas:700,oitocentos:800,oitocentas:800,novecentos:900,novecentas:900};
+const UNIT=/^(g|gr|gramas?|kg|quilos?|quilogramas?|mg|ml|mililitros?|cl|dl|l|litros?|colher(es)?|ch[áa]venas?|x[íi]caras?|copos?|dentes?|pitadas?|latas?|pacotes?|fatias?|folhas?|ramos?|molhos?|punhados?|fios?|unidades?|cubos?|saquetas?)$/i;
+const isNum=t=>/^\d+([.,\/]\d+)?$|^[½¼¾⅓⅔]$/.test(t)||t.toLowerCase() in NUM||/^mei[ao]$/i.test(t);
+const LINK=/^(de|do|da|dos|das|com|ou|a|à|até|por|para|em|no|na|cada|tipo|uns|umas|sem|x)$/i;
+/* “duzentos e cinquenta” → 250 */
+function digits(ts){
+  const out=[];
+  for(let i=0;i<ts.length;i++){
+    const k=ts[i].toLowerCase();
+    if(!(k in NUM)||/^(pouco|pouca|pouquinho|bocado|bocadinho)$/i.test(ts[i+1]||'')||(NUM[k]===1&&/^(com|em|de|por|para|e)$/i.test(ts[i-1]||''))){ out.push(ts[i]); continue; }
+    let v=NUM[k], low=v%100===0?100:v%10===0&&v>=20?10:1;
+    while(low>1&&/^e$/i.test(ts[i+1]||'')){ const n=NUM[(ts[i+2]||'').toLowerCase()]; if(!n||n>=low) break; v+=n; low=n%10===0&&n>=20?10:1; i+=2; }
+    if(/^mil$/i.test(ts[i+1]||'')){ v*=1000; i++; }
+    out.push(String(v));
+  }
+  return out;
+}
+function splitByQuantity(line){
+  const ts=digits(line.split(/\s+/).filter(Boolean)), out=[]; let cur=[], noun=false, num=false;
+  for(let i=0;i<ts.length;i++){
+    const t=ts[i], prev=cur[cur.length-1]||'', prev2=cur[cur.length-2]||'';
+    if(isNum(t)&&num&&noun){
+      const and=/^e$/i.test(prev), half=/^mei[ao]$/i.test(t);
+      if(!LINK.test(prev)&&!(and&&(half||isNum(prev2)||UNIT.test(prev2)&&/^quartos?$/i.test(ts[i+1]||'')))){ if(and) cur.pop(); out.push(cur.join(' ')); cur=[]; noun=false; num=false; }
+    }
+    if(isNum(t)) num=true; else if(!UNIT.test(t)&&!LINK.test(t)&&!/^e$/i.test(t)) noun=true;
+    cur.push(t);
+  }
+  if(cur.length) out.push(cur.join(' '));
+  return out;
+}
+const BREAK=/\s*(?:\bnova linha\b|\bpr[óo]xim[oa](?: ingrediente| passo)?(?![a-zà-ú])|\bseguinte(?![a-zà-ú])|;|\n)\s*/i;
+const UNDO=/^(?:apagar?|remover?|tirar?) (?:o )?[úu]ltim[oa](?: ingrediente| passo)?[.!]?$/i;
+const tidy=s=>s.replace(/^[\s,.;:–-]+|[\s,;:.–-]+$/g,'').replace(/\s+/g,' ').replace(/(\d)\s*(?:gramas|grama)\b/gi,'$1 g').replace(/(\d)\s*(?:mililitros?)\b/gi,'$1 ml');
+const openEnd=s=>/(?:^|\s)(de|do|da|dos|das|com|e|ou|para|em|a|o|as|os|um|uma|no|na)$/i.test(s)||s.split(/\s+/).every(t=>isNum(t)||UNIT.test(t)||/^e$/i.test(t));
+function toIngredients(segs){
+  const out=[]; let joined=false;
+  for(const seg of segs){
+    if(UNDO.test(seg.trim())){ out.pop(); continue; }
+    for(const [k,p] of seg.split(BREAK).entries()) for(const c of p.split(/,(?!\d)\s*|\.(?!\d)\s*/)){
+      const raw=c.trim(); if(!raw) continue;
+      const last=out[out.length-1];
+      if(k===0&&last&&(openEnd(last)||/^(de|do|da|dos|das)\s/i.test(raw))){ out.pop(); out.push(...splitByQuantity(last+' '+raw)); }
+      else out.push(...splitByQuantity(raw));
+    }
+  }
+  return out.map(tidy).filter(Boolean).map(s=>s.charAt(0).toUpperCase()+s.slice(1));
+}
+/* Passos: separam “próximo passo”, o ponto final, “depois/em seguida/por fim” e as pausas; uma pausa a meio da frase não separa */
+const STEPCUT=/\s*(?:[,;]\s*)?(?:\be\s+)?(?=\b(?:depois(?!\s+d[eoa]s?\b)|em seguida|de seguida|por fim|finalmente)\b)/i;
+const GOESON=/^(?:e(?!m seguida)|ou|até|com|sem|durante|por(?! fim)|para|de(?! seguida)|do|da|dos|das|em(?! seguida)|no|na|num|numa|ao|à|que|mexendo|sempre)\s/i;
+function toSteps(segs){
+  const out=[]; let open=false;
+  for(const seg of segs){
+    if(UNDO.test(seg.trim())){ out.pop(); open=false; continue; }
+    seg.replace(/\s*\bponto final\b/gi,'.').split(BREAK).forEach((p,k)=>{
+      if(k) open=false;
+      for(const c of p.split(/(?<=[^\d\s])\.(?:\s+|$)/)) for(const d of c.split(STEPCUT)){
+        const t=tidy(d); if(!t) continue;
+        if(open&&(GOESON.test(t+' ')||openEnd(out[out.length-1]))) out[out.length-1]+=' '+t.charAt(0).toLowerCase()+t.slice(1); else out.push(t);
+        open=true;
+      }
+      if(/\.\s*$/.test(p)) open=false;
+    });
+  }
+  return out.map(s=>s.charAt(0).toUpperCase()+s.slice(1)+'.');
+}
+/* Receita inteira: “título …”, “ingredientes …”, “preparação …” */
+function toRecipe(segs){
+  const r={t:[],i:[],p:[]}; let at='t';
+  const M=/(^|[\s,.])(t[íi]tulo|ingredientes|prepara[çc][ãa]o|preparo|modo de (?:preparo|preparar|preparação))(?=$|[\s,.:])/i;
+  for(let s of segs){ let m; while((m=M.exec(s))){ const b=s.slice(0,m.index).trim(); if(b) r[at].push(b); at=/^t/i.test(m[2])?'t':/^i/i.test(m[2])?'i':'p'; s=s.slice(m.index+m[0].length); } if(s.trim()) r[at].push(s.trim()); }
+  const t=tidy(r.t.join(' ')); return {title:t.charAt(0).toUpperCase()+t.slice(1),ingredients:toIngredients(r.i),steps:toSteps(r.p)};
+}
+
+const $=q=>document.querySelector(q), esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TIPS={i:'Diga a quantidade antes do nome: “200 gramas de farinha, três ovos, uma pitada de sal”. Entre ingredientes sem quantidade, faça uma pausa ou diga “próximo”. Para corrigir, diga “apagar último”.',
+p:'Diga “próximo passo” para separar. Uma frase terminada, “depois”, “em seguida” ou uma pausa também separam. Para corrigir, diga “apagar último”.',
+r:'Comece por “título” e o nome; diga “ingredientes” e a lista; por fim, “preparação” e os passos, com “próximo passo” entre eles.'};
+let mode='i', on=false, rec=null, errs=[], fails=0, heard=false, lock=null;
+const API=window.SpeechRecognition||window.webkitSpeechRecognition, android=/Android/i.test(navigator.userAgent);
+const home=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const raw=$('#raw'), segs=()=>raw.value.split('\n').map(s=>s.trim()).filter(Boolean);
+const li=(a,t)=>a.length?`<${t}>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</${t}>`:'<p class="m">(nada ainda)</p>';
+function result(){ return mode==='i'?{ingredients:toIngredients(segs())}:mode==='p'?{steps:toSteps(segs())}:toRecipe(segs()); }
+function draw(){ const r=result(); $('#tip').textContent=TIPS[mode];
+  $('#out').innerHTML=mode==='i'?li(r.ingredients,'ul'):mode==='p'?li(r.steps,'ol'):`<h3>${esc(r.title||'(sem título)')}</h3><h3>Ingredientes</h3>${li(r.ingredients,'ul')}<h3>Preparação</h3>${li(r.steps,'ol')}`; }
+const say=t=>{ $('#st').textContent=t; };
+function add(t){ t=t.trim(); if(!t) return; heard=true; raw.value+=(raw.value&&!raw.value.endsWith('\n')?'\n':'')+t; raw.scrollTop=raw.scrollHeight; draw(); }
+const WHY={'not-allowed':'O microfone não foi autorizado. Verifique a permissão nos ajustes do navegador.','service-not-allowed':'Este aparelho não permite o reconhecimento de voz aqui. Verifique se o ditado (iPhone) está ativado.','language-not-supported':'Esta língua não está disponível para reconhecimento neste aparelho.','audio-capture':'Não foi encontrado nenhum microfone.','network':'Sem ligação ao serviço de reconhecimento.'};
+function listen(){
+  rec=new API(); const me=rec; rec.lang=$('#lang').value; rec.interimResults=true; rec.continuous=!android; let done=0, tail='', last='';
+  rec.onstart=()=>say('A ouvir… fale agora.');
+  rec.onresult=e=>{ fails=0; tail='';
+    for(let i=0;i<e.results.length;i++){ const t=e.results[i][0].transcript;
+      if(e.results[i].isFinal){ if(i>=done){ done=i+1; if(t.trim()!==last){ last=t.trim(); add(t); } } } else tail+=t; }
+    $('#live').textContent=tail; };
+  rec.onerror=e=>{ if(e.error==='no-speech'||e.error==='aborted') return; errs.push(e.error+(e.message?' ('+e.message+')':'')); if(e.error!=='network'||++fails>2) stop(WHY[e.error]||'Erro: '+e.error); };
+  rec.onend=()=>{ if(tail){ add(tail); tail=''; } $('#live').textContent=''; if(on&&rec===me){ if(++fails>12) stop('Parei, por não ouvir nada.'); else setTimeout(()=>{ if(on) listen(); },250); } };
+  try{ rec.start(); }catch(x){ errs.push(String(x.message||x)); stop('Não foi possível iniciar: '+(x.message||x)); }
+}
+function stop(t){ on=false; $('#go').classList.remove('on'); $('#go').textContent='Começar a ditar'; say(t||'Parado.'); if(rec) try{ rec.stop(); }catch(x){} if(lock){ lock.release().catch(()=>{}); lock=null; } }
+$('#go').onclick=()=>{ if(on){ stop(); return; }
+  on=true; fails=0; $('#go').classList.add('on'); $('#go').textContent='Parar'; say('A pedir o microfone…'); listen();
+  if(on&&navigator.wakeLock) navigator.wakeLock.request('screen').then(l=>{ on?lock=l:l.release(); }).catch(()=>{}); };
+$('#lang').onchange=()=>{ if(on) stop('Língua alterada. Comece de novo.'); };
+$('#mode').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; mode=b.dataset.m; document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x===b)); draw(); };
+raw.oninput=draw; $('#clr').onclick=()=>{ raw.value=''; errs=[]; heard=false; draw(); say(''); };
+$('#cp').onclick=async()=>{ const t=['Teste de voz','Aparelho: '+navigator.userAgent,'Aberto pela tela inicial: '+(home?'sim':'não'),'Reconhecimento disponível: '+(API?'sim':'não'),'Ouviu voz: '+(heard?'sim':'não'),'Língua: '+$('#lang').value,'Erros: '+(errs.join('; ')||'nenhum'),'Ouvido: '+segs().join(' | '),'Separado: '+JSON.stringify(result())].join('\n');
+  try{ await navigator.clipboard.writeText(t); say('Copiado. Cole na conversa com o Claude.'); }catch(x){ raw.value=t; raw.focus(); raw.select(); say('Copie o texto selecionado.'); } };
+addEventListener('pagehide',()=>{ if(on) stop(); });
+if(!API){ $('#go').disabled=true; $('#go').style.opacity=.45; say('Este navegador não tem reconhecimento de voz. Use o microfone do teclado na caixa abaixo.'); }
+else say(home?'Aberto pela tela inicial.':'Aberto no navegador.');
+draw();
+})();
+</script>
+</body></html>
