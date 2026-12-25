@@ -620,8 +620,30 @@ function tx(store,mode,fn){
     t.oncomplete=()=>res(out); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error);
   });
 }
-const dbPut=async r=>{ if(db){ await tx('recipes','readwrite',s=>s.put(r)); await ghMark(r.id,0); ghSoon(); } };
-const dbDel=async id=>{ if(db){ await tx('recipes','readwrite',s=>s.delete(id)); await ghMark(id,Date.now()); ghSoon(); } };
+/* As fotos guardam-se como bytes: o Safari do iPhone estraga os Blob lidos da base de dados e gravados de novo
+   (bugs.webkit.org/show_bug.cgi?id=235687). Em memória, a app continua a usar Blob. */
+const readBytes=async b=>{ if(b instanceof ArrayBuffer) return b.byteLength?b:null; if(!(b instanceof Blob)) return null;
+  let t; try{ const a=await Promise.race([b.arrayBuffer(),new Promise((_,no)=>{ t=setTimeout(()=>no(new Error('tempo')),8000); })]); return a&&a.byteLength?a:null; }catch(e){ return null; }finally{ clearTimeout(t); } };
+const jpg=a=>new Blob([a],{type:'image/jpeg'});
+async function packRec(r){
+  if(!(r.photos||[]).length) return r;
+  let old=null; const photos=[];
+  for(const p of r.photos){ const o={id:p.id};
+    for(const k of ['full','thumb']){ let a=await readBytes(p[k]);
+      if(!a){ if(!old){ const x=await tx('recipes','readonly',s=>s.get(r.id)); old=new Map((x&&x.photos||[]).map(z=>[z.id,z])); } const z=old.get(p.id); a=z?await readBytes(z[k]):null; }
+      o[k]=a; }
+    photos.push(o); }
+  return {...r,photos};
+}
+const markLost=p=>{ if(p.full&&p.thumb) delete p.lost; else p.lost=true; return p; };
+const unpackRec=r=>!(r.photos||[]).length?r:{...r,photos:r.photos.map(p=>markLost({id:p.id,full:p.full instanceof ArrayBuffer?jpg(p.full):p.full||null,thumb:p.thumb instanceof ArrayBuffer?jpg(p.thumb):p.thumb||null}))};
+/* Uma gravação de cada vez, pela ordem em que foram pedidas; ok() confirma que nada mudou entretanto */
+let writes=Promise.resolve();
+const queued=f=>{ const w=writes.then(f); writes=w.catch(()=>{}); return w; };
+const putRec=(r,ok)=>queued(async()=>{ const rec=await packRec(r); if(ok&&!ok()) return false; await tx('recipes','readwrite',s=>s.put(rec)); return true; });
+const delRec=id=>queued(()=>tx('recipes','readwrite',s=>s.delete(id)));
+const dbPut=async r=>{ if(db){ await putRec(r); await ghMark(r.id,0); ghSoon(); } };
+const dbDel=async id=>{ if(db){ await delRec(id); await ghMark(id,Date.now()); ghSoon(); } };
 const getMeta=async k=>{ if(!db) return null; const v=await tx('meta','readonly',s=>s.get(k)); return v?v.value:null; };
 const setMeta=async(k,v)=>{ if(db) await tx('meta','readwrite',s=>s.put({key:k,value:v})); };
 
@@ -658,7 +680,33 @@ const isLink=r=>!!(r.source&&r.source.url)&&!(r.ingredients||[]).length&&!(r.ste
 function shown(r,lang){ return lang==='or'&&r.orig?{...r,...r.orig}:r; }
 
 const urls=new Map();
-function url(p,kind){const k=p.id+':'+kind; if(!urls.has(k)) urls.set(k,URL.createObjectURL(p[kind])); return urls.get(k);}
+const NOPHOTO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#ffe3b3"/><text x="200" y="156" font-family="sans-serif" font-size="17" fill="#1c1613" text-anchor="middle">Foto por recuperar</text></svg>');
+function url(p,kind){const k=p.id+':'+kind; if(!urls.has(k)){ const b=p[kind]; if(!b){ const o=kind==='full'?'thumb':'full'; return p[o]?url(p,o):NOPHOTO; } urls.set(k,URL.createObjectURL(b)); } return urls.get(k);}
+/* Foto que não abre: volta a lê-la da base de dados; se lá também estiver estragada, vem do GitHub na próxima sincronização */
+const healTries=new Map();
+async function healPhoto(k){
+  const i=k.lastIndexOf(':'), id=k.slice(0,i), kind=k.slice(i+1), n=(healTries.get(k)||0)+1; if(n>3) return; healTries.set(k,n);
+  const r=recipes.find(x=>(x.photos||[]).some(p=>p.id===id)); if(!r||!db) return;
+  let a=null; if(n<3){ const x=await tx('recipes','readonly',s=>s.get(r.id)).catch(()=>null), z=x&&(x.photos||[]).find(p=>p.id===id); a=z?await readBytes(z[kind]):null; }
+  const all=new Set([...recipes.flatMap(x=>x.photos||[]),...draft].filter(p=>p.id===id)), b=a?jpg(a):null; if(!all.size) return;
+  for(const p of all){ p[kind]=b; markLost(p); }
+  const was=urls.get(k); urls.delete(k); const now=url([...all][0],kind);
+  document.querySelectorAll('img').forEach(im=>{ if(!was) return; if((im.srcset||'').includes(was)) im.srcset=im.srcset.replaceAll(was,now); if(im.src===was) im.src=now; });
+  if(was) URL.revokeObjectURL(was);
+  if(!b) ghSoon(800);
+}
+document.addEventListener('error',e=>{ const im=e.target; if(!im||im.tagName!=='IMG') return; const u=[im.currentSrc,im.src]; for(const [k,v] of urls) if(u.includes(v)){ healPhoto(k); return; } },true);
+/* Passa para bytes as fotos gravadas por versões anteriores; as que não se conseguem ler ficam como estão, à espera do GitHub */
+async function upgradePhotos(){
+  for(const r of [...recipes]){ if(!(r.photos||[]).length) continue;
+    try{
+      const x=await tx('recipes','readonly',s=>s.get(r.id)); if(!x||!(x.photos||[]).some(p=>p.full instanceof Blob||p.thumb instanceof Blob)) continue;
+      const rec=await packRec(x), bad=rec.photos.some(p=>!p.full||!p.thumb), cur=recipes.find(y=>y.id===r.id); if(cur!==r) continue;
+      if(!bad&&!await queued(async()=>{ if(recipes.find(y=>y.id===r.id)!==r) return false; await tx('recipes','readwrite',s=>s.put(rec)); return true; })) continue;
+      for(const p of r.photos){ const z=rec.photos.find(y=>y.id===p.id); if(!z) continue; p.full=z.full?jpg(z.full):null; p.thumb=z.thumb?jpg(z.thumb):null; markLost(p); }
+    }catch(e){ console.warn(e); }
+  }
+}
 function revokePhoto(p){ for(const kind of ['thumb','full']){const k=p.id+':'+kind; if(urls.has(k)){URL.revokeObjectURL(urls.get(k)); urls.delete(k);}} }
 
 /* Endereços: aceita só http(s); acrescenta https:// quando falta */
@@ -1017,7 +1065,7 @@ const cropDlg=$('#crop'), cropCv=$('#cropCv'), cropBox=$('#cropBox');
 let cr=null; /* {p,img,rot,W,H,ratio,x,y,w,h}: retângulo em frações da imagem já rodada */
 async function cropDraft(p){
   const src=photoSrc.get(p)||p.full; let img;
-  try{ img=await loadImage(src); }catch(e){ alert('Não foi possível abrir a foto para recortar.'); return; }
+  try{ img=await loadImage(src); }catch(e){ await healPhoto(p.id+':full'); try{ img=await loadImage(p.full); }catch(x){ alert('Não foi possível abrir a foto para recortar.'); return; } }
   if(!editor.open||!draft.includes(p)){ if(img.close) img.close(); return; }
   cr={p,src,img,rot:0,ratio:0,x:0,y:0,w:1,h:1};
   cropDlg.showModal(); cropRatio(0); cropPaint(); cropBox.focus();
@@ -1793,8 +1841,8 @@ async function buildPDF(r,lang){
   }
   y-=10;
   /* Foto principal */
-  const photos=r.photos||[];
-  const ims=[]; for(const p of photos){ try{ ims.push(await jpegFor(p.full,1400)); }catch(e){} }
+  const photos=(r.photos||[]).filter(p=>p.full||p.thumb);
+  const ims=[]; for(const p of photos){ try{ ims.push(await jpegFor(p.full||p.thumb,1400)); }catch(e){} }
   if(ims.length){
     const im=ims[0]; let w=CW, h=w*im.h/im.w; if(h>300){ h=300; w=h*im.w/im.h; }
     room(h+6); y-=h; placeImage(im,M+(CW-w)/2,y,w,h); y-=14;
@@ -2024,14 +2072,15 @@ async function importList(list){
 $('#expBtn').onclick=async()=>{
   const btn=$('#expBtn'); btn.disabled=true; btn.textContent='Preparando…';
   try{
-    const out=[];
+    const out=[]; let miss=0;
     for(const r of recipes){ const photos=[];
-      for(const p of r.photos||[]) photos.push({id:p.id,full:await blobToDataURL(p.full),thumb:await blobToDataURL(p.thumb)});
+      for(const p of (await packRec(r)).photos||[]){ const f=p.full||p.thumb; if(!f){ miss++; continue; } photos.push({id:p.id,full:await blobToDataURL(jpg(f)),thumb:await blobToDataURL(jpg(p.thumb||f))}); }
       out.push({...r,photos}); }
     const blob=new Blob([JSON.stringify({app:'receitas',build:BUILD,exported:new Date().toISOString(),recipes:out})],{type:'application/json'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
     a.download=`receitas-da-sao-copia-${new Date().toISOString().slice(0,10)}.json`;
     document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1500);
+    if(miss) alert(miss===1?'A cópia foi feita, mas falta 1 foto que este aparelho não consegue ler.':`A cópia foi feita, mas faltam ${miss} fotos que este aparelho não consegue ler.`);
   }catch(err){ alert('Não foi possível exportar: '+(err&&err.message||err)); }
   finally{ btn.disabled=false; btn.textContent='Exportar cópia'; }
 };
@@ -2304,6 +2353,7 @@ function ghPick(l,r,b){
   }
   return lu>ru?slim(l):r;
 }
+const ghNone=new Map(); /* fotos por recuperar que também não estão no GitHub: foto → versão verificada */
 const ghSent=new Map(); /* fotos já enviadas nesta sessão: caminho → identificador no GitHub */
 async function ghRun(cfg){
   let st=await getMeta('ghState'); if(st&&st.repo!==cfg.repo) st=null;
@@ -2324,10 +2374,11 @@ async function ghRun(cfg){
   /* Verificação rápida: nada mudou no GitHub nem neste aparelho */
   const dirty=!st||st.more||recipes.some(r=>{ const b=base.get(r.id); return !b||(b.updated||0)!==(r.updated||0); })
     ||[...base.values()].some(b=>(localDel[b.id]??-1)>=(b.updated||0));
-  if(st&&st.head===head&&!dirty) return false;
+  const lost=recipes.some(r=>(r.photos||[]).some(p=>p.lost&&ghNone.get(p.id)!==head));
+  if(st&&st.head===head&&!dirty&&!lost) return false;
   ghSay('A sincronizar…','busy');
   let files=new Map();
-  if(st&&st.head===head&&!st.more){ for(const b of base.values()) for(const p of b.photos||[]) for(const x of ['.jpg','.mini.jpg']) files.set('photos/'+p.id+x,true); }
+  if(st&&st.head===head&&!st.more&&!recipes.some(r=>(r.photos||[]).some(p=>p.lost))){ for(const b of base.values()) for(const p of b.photos||[]) for(const x of ['.jpg','.mini.jpg']) files.set('photos/'+p.id+x,true); }
   else{
     const tree=await ghApi(cfg,'/git/trees/'+head+'?recursive=1');
     if(tree.truncated) throw new Error('repositório demasiado grande');
@@ -2349,27 +2400,32 @@ async function ghRun(cfg){
     if((win.updated||0)<=(del[id]??-1)){
       if(l){
         if(!untouched()){ wait=true; hold(id,r); return; }
-        await tx('recipes','readwrite',s=>s.delete(id));
+        await delRec(id);
         recipes=recipes.filter(x=>x.id!==id); idx.delete(id); changed.add(id);
       }
       return;
     }
     delete del[id];
-    const have=new Map((l&&l.photos||[]).map(p=>[p.id,p])), photos=[], send=[];
+    const have=new Map((l&&l.photos||[]).map(p=>[p.id,p])), photos=[], send=[]; let fixed=false;
     for(const p of win.photos||[]){
       const a='photos/'+p.id+'.jpg', m='photos/'+p.id+'.mini.jpg'; let q=have.get(p.id);
+      if(q&&q.lost){ if(files.has(a)||files.has(m)){ q=null; fixed=true; } else{ ghNone.set(p.id,head); photos.push(q); continue; } }
       if(!q){
         if(!files.has(a)&&!files.has(m)) continue; /* foto em falta no GitHub: não trava o resto */
         const [full,thumb]=await Promise.all([download(files.has(a)?a:m),download(files.has(m)?m:a)]);
         q={id:p.id,full,thumb};
-      }else for(const [path,blob] of [[a,q.full],[m,q.thumb]]) if(!files.has(path)) send.push([path,blob]);
+      }else if(!files.has(a)||!files.has(m)){ const z=(await packRec({id,photos:[q]})).photos[0];
+        if(!z.full||!z.thumb){ q.full=z.full?jpg(z.full):null; q.thumb=z.thumb?jpg(z.thumb):null; markLost(q); }
+        else for(const [path,x] of [[a,z.full],[m,z.thumb]]) if(!files.has(path)) send.push([path,jpg(x)]); }
       photos.push(q);
     }
     if(send.length&&uploads.length&&uploads.length+send.length>GH_FILES){ more=true; hold(id,r); return; }
-    if(!l||(l.updated||0)!==(win.updated||0)||photoIds(l)!==photos.map(p=>p.id).join()){
+    if(!l||fixed||(l.updated||0)!==(win.updated||0)||photoIds(l)!==photos.map(p=>p.id).join()){
       if(!untouched()){ wait=true; hold(id,r); return; }
       const nr={...win,photos};
-      await tx('recipes','readwrite',s=>s.put(nr)); store(nr); changed.add(id);
+      if(!await putRec(nr,untouched)){ wait=true; hold(id,r); return; }
+      if(fixed) photos.forEach(revokePhoto);
+      store(nr); changed.add(id);
       if(newPhotos>3){ ghSay(`A receber receitas: ${Math.min(++seen,newPhotos)} de ${newPhotos}`,'busy');
         if(Date.now()-last>2500&&curId===null){ last=Date.now(); renderAll(); } }
     }
@@ -2454,7 +2510,7 @@ if(!ghCfg()) ghSay('Sincronização GitHub','off');
 
 /* ---------- Início ---------- */
 (async function init(){
-  try{ db=await openDB(); recipes=(await tx('recipes','readonly',s=>s.getAll()))||[]; }
+  try{ db=await openDB(); recipes=(await tx('recipes','readonly',s=>s.getAll())||[]).map(unpackRec); }
   catch(e){ db=null; recipes=[]; $('#warn').hidden=false; }
   if(!(await getMeta('seeded').catch(()=>null)) && !recipes.length){
     for(const r of samples()){ recipes.push(r); try{ await dbPut(r); }catch(e){} }
@@ -2463,7 +2519,7 @@ if(!ghCfg()) ghSay('Sincronização GitHub','off');
   if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
   recipes.forEach(reindex);
   route();
-  ghSync();
+  upgradePhotos().catch(()=>{}).then(()=>ghSync());
   setTimeout(()=>offerSaoImport().catch(()=>{}),400);
 })();
 })();
