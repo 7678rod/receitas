@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>As Receitas da São</title>
+<title>A Minha App de Receitas</title>
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c1613">
@@ -228,6 +228,18 @@ main{min-width:0}
 .cooknav .btn:disabled{cursor:default;opacity:.45}
 
 .esplit{justify-self:start;align-self:flex-start;margin-top:-6px}
+/* Cadernos e convites */
+#syncIn p{margin:0;font-size:.95rem}#syncIn .linkbtn{padding-left:0}#syncIn .ferr:empty{display:none}
+.how{margin:0;padding-left:0;list-style:none;display:grid;gap:16px;font-size:.93rem}.how .btn{margin:4px 0 8px;white-space:normal}
+.cads{list-style:none;margin:0;padding:0}.cads li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.cads span{flex:1 1 100%;font-weight:500}.cads .btn{padding:6px 14px;font-size:.88rem}
+.srow{display:flex;gap:10px;flex-wrap:wrap}#shTxt{overflow-wrap:anywhere;font-size:.88rem}
+.robar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#ffe3b3;color:var(--ink);padding:calc(9px + env(safe-area-inset-top,0px)) 16px 9px 18px;font-size:.92rem;line-height:1.25}
+.robar[hidden]{display:none}.robar .btn{background:var(--ink);color:#ffe3b3;white-space:nowrap;padding:7px 14px;font-size:.88rem}
+body.ro #newBtn,body.ro #coverNew,body.ro #selBtn,body.ro #dEditTop,body.ro #dEdit,body.ro #dDup,body.ro #dDel,body.ro #dImp,body.ro #dTr,body.ro label:has(#impFile){display:none}
+body.ro .mine{pointer-events:none}
+@media print{.robar{display:none!important}}
+@media(max-width:600px){.covertop{gap:8px}.topbtns{gap:4px}.brand{font-size:min(1.4rem,4.9vw);white-space:nowrap}#cadBtn{width:34px}}
+@media(max-width:370px){.brand{font-size:4.3vw}#cadBtn{width:28px}}
 /* Ditar receita */
 .dparts{display:flex;flex-wrap:wrap;gap:8px}
 #dictDlg .chip{box-shadow:none;pointer-events:auto;padding:10px 17px}
@@ -241,14 +253,22 @@ main{min-width:0}
 
 /* Sincronização */
 .topbtns{display:flex;gap:10px}
-#cloud{position:relative}
-#cloud i{position:absolute;right:-2px;bottom:-1px;width:17px;height:17px;border-radius:50%;border:2px solid var(--surface);background:#fbb931}
-#cloud i::after{position:absolute;inset:0;display:grid;place-items:center;font:700 9px/1 var(--sans);color:#1c1613}
+.brandrow{position:relative;display:flex;align-items:center;gap:2px;min-width:0}
+#cadBtn{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:-8px 0;border:0;background:none;color:inherit;cursor:pointer}
+#cadBtn[hidden],#cadMenu[hidden]{display:none}#cadBtn .ic{transition:transform .15s}#cadBtn[aria-expanded=true] .ic{transform:rotate(180deg)}
+#cadMenu{position:absolute;z-index:30;left:0;top:calc(100% + 10px);min-width:230px;max-width:calc(100vw - 32px);max-height:50vh;overflow:auto;background:var(--surface);color:var(--ink);border-radius:18px;padding:8px;box-shadow:0 12px 36px rgba(28,22,19,.35)}
+#cadMenu button{display:flex;justify-content:space-between;gap:16px;width:100%;border:0;border-radius:12px;background:none;padding:12px 14px;font-size:1rem;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+#cadMenu button:hover,#cadMenu button[aria-current=true]{background:#ffe3b3}
+#cadMenu p{margin:0;padding:8px 14px 6px;font-size:.85rem;color:var(--muted)}
+#cloud{position:relative;display:grid;place-items:center;width:46px;height:46px;flex:none;border:0;background:none;color:#fff;cursor:pointer;filter:drop-shadow(0 1px 3px rgba(0,0,0,.55))}
+#cloud .ic{width:28px;height:28px}
+#cloud i{position:absolute;right:2px;bottom:4px;width:17px;height:17px;border-radius:50%;background:#fbb931}
+#cloud i::after{position:absolute;inset:0;display:grid;place-items:center;font:700 10px/1 var(--sans);color:#fff}
 #cloud[data-s=ok] i::after{content:"✓"}
-#cloud[data-s=err] i::after{content:"!";color:#fff}
+#cloud[data-s=err] i::after{content:"!"}
 #cloud[data-s=off] i{display:none}
-#cloud[data-s=ok] i{background:#fbb931}
-#cloud[data-s=err] i{background:#ea6113}
+#cloud[data-s=ok] i{background:#2e7d32}
+#cloud[data-s=err] i{background:#c2410c}
 #cloud[data-s=busy] i{background:var(--star);animation:pulse 1s infinite alternate}
 @keyframes pulse{to{opacity:.25}}
 #toast{position:fixed;z-index:70;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--dark);color:#fff8ea;border-radius:18px;padding:12px 20px;max-width:calc(100vw - 32px);width:max-content;font-size:.95rem;box-shadow:0 8px 30px rgba(0,0,0,.3)}
@@ -387,9 +407,10 @@ footer .linkbtn:hover{color:var(--hot)}
 </head>
 <body>
 <div id="app">
+<div id="roBar" class="robar" hidden><span>A consultar o caderno de <b id="roName"></b>, sem poder alterá-lo</span><button type="button" class="btn" id="roBack">Voltar ao meu</button></div>
 <div class="warn" id="warn" hidden>O armazenamento local não está disponível neste navegador: as alterações serão perdidas ao fechar a página. Use “Exportar cópia” para guardá-las.</div>
 <header class="masthead" id="cover">
-  <div class="covertop"><a class="brand" href="#">As Receitas da São</a><div class="topbtns"><button class="round" id="cloud" data-s="off" aria-label="Sincronização GitHub" title="Sincronização GitHub"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.500a4.500 4.500 0 0 1-.6-8.960 6 6 0 0 1 11.500 1.500A3.750 3.750 0 0 1 17.300 18.500z"/></svg><i></i></button><button class="round" id="newBtn" aria-label="Nova receita" title="Nova receita"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+  <div class="covertop"><div class="brandrow"><a class="brand" href="#">A Minha App de Receitas</a><button type="button" id="cadBtn" hidden aria-label="Escolher o caderno a consultar" aria-haspopup="true" aria-expanded="false" aria-controls="cadMenu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div id="cadMenu" hidden></div></div><div class="topbtns"><button id="cloud" data-s="off" aria-label="Sincronização" title="Sincronização"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.500a4.500 4.500 0 0 1-.6-8.960 6 6 0 0 1 11.500 1.500A3.750 3.750 0 0 1 17.300 18.500z"/></svg><i></i></button><button class="round" id="newBtn" aria-label="Nova receita" title="Nova receita"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
   <div class="covertxt" id="coverTxt"></div>
 </header>
 
@@ -435,7 +456,7 @@ footer .linkbtn:hover{color:var(--hot)}
   </main>
 </div>
 </div>
-<footer><span>As Receitas da São, versão 4. Os dados ficam neste navegador e, se configurado, no GitHub.</span><span><button class="linkbtn" id="ghBtn">Sincronização GitHub</button> · <button class="linkbtn" id="expBtn" title="Guarda todas as receitas, com fotos, num arquivo">Exportar cópia</button> · <label class="linkbtn" title="Aceita cópias desta app, da versão anterior, arquivos no formato padrão de receitas (schema.org) e páginas de receita guardadas">Importar<input type="file" id="impFile" accept=".json,.html,.htm,application/json,text/html" hidden></label></span></footer>
+<footer><span>A Minha App de Receitas, versão 4. Os dados ficam neste navegador e, se configurado, no GitHub.</span><span><span id="shareLinks" hidden><button class="linkbtn" id="devBtn">Ligar outro aparelho</button> · <span id="invWrap"><button class="linkbtn" id="invBtn">Convidar uma pessoa</button> · </span></span><button class="linkbtn" id="ghBtn">Sincronização</button> · <button class="linkbtn" id="expBtn" title="Guarda todas as receitas, com fotos, num arquivo">Exportar cópia</button> · <label class="linkbtn" title="Aceita cópias desta app, da versão anterior, arquivos no formato padrão de receitas (schema.org) e páginas de receita guardadas">Importar<input type="file" id="impFile" accept=".json,.html,.htm,application/json,text/html" hidden></label></span></footer>
 </div>
 
 <datalist id="cuisineList"></datalist>
@@ -517,6 +538,8 @@ footer .linkbtn:hover{color:var(--hot)}
     <div class="actions"><button type="button" class="btn ghost" id="dictNo">Cancelar</button><button type="button" class="btn primary" id="dictOk">Rever e salvar</button></div>
   </div>
 </dialog>
+
+<dialog id="syncDlg" class="narrow" aria-label="Sincronização"><div class="dform" id="syncIn"></div></dialog>
 
 <dialog id="newDlg" class="narrow">
   <div class="dform">
@@ -603,10 +626,17 @@ const strs=a=>Array.isArray(a)?a.map(x=>String(x??'').trim()).filter(Boolean):[]
 const lines=s=>s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 
 /* ---------- Armazenamento (IndexedDB) ---------- */
+/* Cadernos: o deste aparelho (receitas-github) e, para quem administra, os das outras pessoas, só para consulta.
+   Cada um tem a sua própria base de dados, para as receitas nunca se misturarem. */
+const OTHERS_KEY='receitas-cadernos', VIEW_KEY='receitas-a-ver';
+const others=()=>{ try{ const v=JSON.parse(localStorage.getItem(OTHERS_KEY)); return Array.isArray(v)?v:[]; }catch(e){ return []; } };
+const VIEW=(()=>{ try{ const v=sessionStorage.getItem(VIEW_KEY); return v?others().find(o=>o.repo===v)||null:null; }catch(e){ return null; } })();
+const RO=!!VIEW, viewDB=repo=>'receitas-ver-'+repo;
+const roStop=()=>{ if(RO) throw new Error('este caderno é só para consulta.'); };
 let db=null;
 function openDB(){
   return new Promise((res,rej)=>{
-    let r; try{ r=indexedDB.open('receitas-app',1); }catch(e){ return rej(e); }
+    let r; try{ r=indexedDB.open(RO?viewDB(VIEW.repo):'receitas-app',1); }catch(e){ return rej(e); }
     r.onupgradeneeded=()=>{const d=r.result;
       if(!d.objectStoreNames.contains('recipes')) d.createObjectStore('recipes',{keyPath:'id'});
       if(!d.objectStoreNames.contains('meta')) d.createObjectStore('meta',{keyPath:'key'});};
@@ -642,8 +672,8 @@ let writes=Promise.resolve();
 const queued=f=>{ const w=writes.then(f); writes=w.catch(()=>{}); return w; };
 const putRec=(r,ok)=>queued(async()=>{ const rec=await packRec(r); if(ok&&!ok()) return false; await tx('recipes','readwrite',s=>s.put(rec)); return true; });
 const delRec=id=>queued(()=>tx('recipes','readwrite',s=>s.delete(id)));
-const dbPut=async r=>{ if(db){ await putRec(r); await ghMark(r.id,0); ghSoon(); } };
-const dbDel=async id=>{ if(db){ await delRec(id); await ghMark(id,Date.now()); ghSoon(); } };
+const dbPut=async r=>{ roStop(); if(db){ await putRec(r); await ghMark(r.id,0); ghSoon(); } };
+const dbDel=async id=>{ roStop(); if(db){ await delRec(id); await ghMark(id,Date.now()); ghSoon(); } };
 const getMeta=async k=>{ if(!db) return null; const v=await tx('meta','readonly',s=>s.get(k)); return v?v.value:null; };
 const setMeta=async(k,v)=>{ if(db) await tx('meta','readwrite',s=>s.put({key:k,value:v})); };
 
@@ -1890,7 +1920,7 @@ async function buildPDF(r,lang){
   /* Rodapé com número de páginas */
   pages.forEach((pg,i)=>{
     pg.ops.push(`${rgb(LINE)} RG .6 w ${M} ${M} m ${(M+CW).toFixed(2)} ${M} l S`);
-    pg.ops.push(`BT ${rgb(MUTED)} rg /F1 8 Tf 0 Tc ${M} ${M-14} Td <${hex('As Receitas da São')}> Tj ET`);
+    pg.ops.push(`BT ${rgb(MUTED)} rg /F1 8 Tf 0 Tc ${M} ${M-14} Td <${hex('A Minha App de Receitas')}> Tj ET`);
     const rt=`${r.num?'Nº '+pad4(r.num)+'  ·  ':''}página ${i+1} de ${pages.length}`;
     pg.ops.push(`BT ${rgb(MUTED)} rg /F1 8 Tf 0 Tc ${(M+CW-tw(rt,'F1',8)).toFixed(2)} ${M-14} Td <${hex(rt)}> Tj ET`);
   });
@@ -1906,7 +1936,7 @@ async function buildPDF(r,lang){
   const put=(id,...parts)=>{ objs[id]=parts; };
   put(catId,`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
   put(pagesId,`<< /Type /Pages /Count ${pages.length} /Kids [${pageIds.map(p=>p.page+' 0 R').join(' ')}] >>`);
-  put(infoId,`<< /Title <${utf16hex(v.title)}> /Author <${utf16hex(r.author||'As Receitas da São')}> /Creator <${utf16hex('As Receitas da São')}> >>`);
+  put(infoId,`<< /Title <${utf16hex(v.title)}> /Author <${utf16hex(r.author||'A Minha App de Receitas')}> /Creator <${utf16hex('A Minha App de Receitas')}> >>`);
   for(const k in FONTS) put(fontIds[k],`<< /Type /Font /Subtype /Type1 /BaseFont /${FONTS[k]} /Encoding /WinAnsiEncoding >>`);
   images.forEach((im,i)=>put(imgIds[i],`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`,im.bytes,'\nendstream'));
   const fontRes=Object.keys(FONTS).map(k=>`/${k} ${fontIds[k]} 0 R`).join(' ');
@@ -2301,7 +2331,7 @@ function samples(){
 /* ---------- Sincronização com o GitHub ---------- */
 const GH_KEY='receitas-github';
 let ghTimer=null, ghBusy=false, ghAgain=false;
-const ghCfg=()=>{ try{ return JSON.parse(localStorage.getItem(GH_KEY)); }catch(e){ return null; } };
+const ghCfg=()=>{ if(RO) return VIEW; try{ return JSON.parse(localStorage.getItem(GH_KEY)); }catch(e){ return null; } };
 /* Registo das receitas excluídas, para não voltarem a partir de outro aparelho */
 async function ghMark(id,when){
   const d=(await getMeta('deleted'))||{};
@@ -2312,7 +2342,7 @@ const ghClean=v=>String(v||'').replace(/[^\x21-\x7E]/g,'');
 const GH_FILES=40; /* fotos enviadas por ronda, para respeitar os limites do GitHub */
 function ghSoon(ms){ if(!ghCfg()) return; clearTimeout(ghTimer); ghTimer=setTimeout(()=>{ ghTimer=null; ghSync(); },typeof ms==='number'?ms:1500); }
 function ghSay(t,kind=''){
-  $('#ghBtn').textContent=t;
+  $('#ghBtn').textContent=t; if($('#syncSt')) $('#syncSt').textContent=t;
   const c=$('#cloud'); c.dataset.s=kind; c.title=t; c.setAttribute('aria-label',t);
 }
 let toastTimer=null;
@@ -2361,6 +2391,7 @@ async function ghRun(cfg){
   let head;
   try{ head=(await ghApi(cfg,'/git/ref/heads/'+encodeURIComponent(branch))).object.sha; }
   catch(e){
+    if(RO&&(e.status===409||e.status===404)) return false;
     if(!st&&(e.status===409||e.status===404)){ /* repositório ainda vazio */
       await ghPost(cfg,'/contents/data.json',{message:'Iniciar dados',content:btoa('{"recipes":[],"deleted":{}}')},'PUT');
       const x=new Error('iniciado'); x.status=409; throw x;
@@ -2429,7 +2460,7 @@ async function ghRun(cfg){
       if(newPhotos>3){ ghSay(`A receber receitas: ${Math.min(++seen,newPhotos)} de ${newPhotos}`,'busy');
         if(Date.now()-last>2500&&curId===null){ last=Date.now(); renderAll(); } }
     }
-    uploads.push(...send);
+    if(!RO) uploads.push(...send);
     out.set(id,slim(win));
   };
   try{
@@ -2439,7 +2470,7 @@ async function ghRun(cfg){
     });
     if(fail&&(fail.status===401||fail.status===403)) throw fail;
     const next=JSON.stringify({recipes:ids.filter(i=>out.has(i)).map(i=>out.get(i)),deleted:del});
-    if(next!==text||uploads.length){
+    if(!RO&&(next!==text||uploads.length)){
       let n=0; const tree=[];
       await pool(uploads,4,async([path,blob])=>{
         let sha=ghSent.get(cfg.repo+path);
@@ -2488,31 +2519,157 @@ async function ghSync(manual){
     ghSay('Sincronizado às '+new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}),'ok');
   }catch(e){
     console.warn(e);
-    ghSay('Sem sincronização: '+(navigator.onLine===false?'sem internet':e.status===401?'token inválido ou expirado':e.status===403||e.status===429?'sem permissão ou limite do GitHub atingido':e.status===404?'repositório não encontrado':e.name==='TypeError'?'falha de ligação':e.message),'err');
+    ghSay('Sem sincronização: '+(navigator.onLine===false?'sem internet':e.status===401?(cfg.invited?'o convite deixou de ser válido; peça um novo':'chave inválida ou expirada'):e.status===403||e.status===429?'sem permissão ou limite do GitHub atingido':e.status===404?'repositório não encontrado':e.name==='TypeError'?'falha de ligação':e.message),'err');
   }finally{ ghBusy=false; if(manual===true) toast($('#ghBtn').textContent); if(ghAgain){ ghAgain=false; ghSoon(); } }
 }
-$('#cloud').onclick=()=>{ if(!ghCfg()) $('#ghBtn').click(); else if(ghBusy) toast($('#ghBtn').textContent); else ghSync(true); };
-$('#ghBtn').onclick=()=>{
-  const c=ghCfg();
-  if(c&&confirm('Sincronizar agora com '+c.repo+'?\n\nCancelar para alterar a configuração.')){ ghSync(true); return; }
-  const repo=prompt('Repositório privado dos dados (utilizador/nome):',c?c.repo:'7678rod/receitas-dados'); if(repo===null) return;
-  if(!repo.trim()){ localStorage.removeItem(GH_KEY); ghSay('Sincronização GitHub','off'); return; }
-  const token=prompt('Token de acesso do GitHub:',c?c.token:''); if(!token) return;
-  localStorage.setItem(GH_KEY,JSON.stringify({repo:ghClean(repo),token:ghClean(token)}));
-  ghSync(true);
+/* ---------- Cadernos e convites ---------- */
+const syncDlg=$('#syncDlg'), syncIn=$('#syncIn');
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||(self!==top&&(()=>{ try{ return top.matchMedia('(display-mode: standalone)').matches; }catch(e){ return false; } })());
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+let installEv=null; const topWin=(()=>{ try{ return top.location.origin===location.origin?top:window; }catch(e){ return window; } })();
+topWin.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEv=e; });
+const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function readInvite(t){
+  try{ const m=String(t).match(/convite=([\w-]+)/)||String(t).trim().match(/^([\w-]{40,})$/); if(!m) return null;
+    const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+    return /^[\w.-]+\/[\w.-]+$/.test(o.r||'')&&/^[\x21-\x7E]{20,}$/.test(o.t||'')?{name:String(o.n||'').slice(0,60),repo:o.r,token:o.t}:null;
+  }catch(e){ return null; } }
+const inviteLink=o=>location.origin+location.pathname+'#convite='+enc({n:o.name,r:o.repo,t:o.token});
+const actions=(...b)=>`<div class="actions">${b.join('')}</div>`, bClose='<button type="button" class="btn ghost" data-v="close">Fechar</button>', bBack='<button type="button" class="btn ghost" data-v="home">Voltar</button>';
+const choice=(v,t,d)=>`<button type="button" class="choice" data-v="${v}"><b>${t}</b><span>${d}</span></button>`;
+let invite=null, fresh1=null; /* fresh1: convite acabado de criar */
+function syncView(v,arg){
+  const c=ghCfg(); let h='';
+  if(v==='close'){ syncDlg.close(); return; }
+  if(v==='home'){
+    h=`<h2>Sincronização</h2><p class="muted" id="syncSt">${c?esc($('#ghBtn').textContent):'As receitas estão só neste aparelho.'}</p><div class="choices">`+
+      (c?choice('now','Sincronizar agora','Envia e recebe as alterações deste caderno.'):choice('paste','Colar um convite','Recebeu um convite? Liga este aparelho ao seu caderno.'))+'</div>'+
+      (RO?'':'<p><button type="button" class="linkbtn" data-v="manual">Configuração manual</button></p>')+actions(bClose);
+  }else if(v==='start'){
+    h=`<h2>A Minha App de Receitas</h2><p>Se recebeu um convite, cole-o aqui para ligar o app ao seu caderno.</p>`+pasteBox()+actions('<button type="button" class="btn ghost" data-v="close">Começar sem convite</button>','<button type="button" class="btn primary" data-v="read">Continuar</button>');
+  }else if(v==='paste'){
+    h=`<h2>Colar um convite</h2><p>Copie a mensagem ou o link que recebeu e cole-o aqui.</p>`+pasteBox()+actions(bBack,'<button type="button" class="btn primary" data-v="read">Continuar</button>');
+  }else if(v==='ios'){
+    h=`<h2>Instalar no iPhone</h2><ol class="how"><li><b>1.</b> Copie o convite.<br><button type="button" class="btn primary" data-v="copyinv">Copiar convite</button></li><li><b>2.</b> No Safari, toque em Partilhar e em “Adicionar à tela de início”.</li><li><b>3.</b> Abra o app pelo novo ícone e cole ali o convite.</li></ol><p class="muted">Se o convite abriu dentro de outro app, abra-o primeiro no Safari.</p><p><button type="button" class="linkbtn" data-v="accept">Usar só no navegador</button></p>`+actions(bClose);
+  }else if(v==='accept'){
+    const own=!RO&&c, n=recipes.filter(r=>r.updated).length;
+    if(own&&c.repo!==invite.repo) h=`<h2>Este aparelho já tem um caderno</h2><p>Para não misturar receitas, um aparelho só pode usar um caderno. Abra o convite no aparelho da pessoa convidada.</p>`+actions(bClose);
+    else h=`<h2>${own?'Renovar a ligação':`Caderno${invite.name?' de '+esc(invite.name):''}`}</h2><p>${own?'Este aparelho já usa este caderno. O convite atualiza a chave de acesso.':'As receitas deste caderno ficam sincronizadas entre os seus aparelhos.'}</p><p><b>Quem administra o app pode ver todas as receitas deste caderno.</b> As outras pessoas convidadas não.</p>${!own&&n?`<p>${n===1?'A receita que já está':`As ${n} receitas que já estão`} neste aparelho também ${n===1?'passa':'passam'} para o caderno.</p>`:''}<p class="ferr" id="syncErr"></p>`+actions('<button type="button" class="btn ghost" data-v="close">Agora não</button>','<button type="button" class="btn primary" data-v="doaccept">Aceitar</button>');
+  }else if(v==='done'){
+    h=`<h2>Tudo pronto</h2><p>O caderno está ligado. As receitas sincronizam-se sozinhas; a nuvem mostra “✓” quando está tudo guardado.</p>${standalone()?'':installEv?'<p>Instale o app para o abrir a partir do ecrã principal.</p>':'<p>Para instalar o app, abra o menu do navegador e escolha “Instalar” ou “Adicionar ao ecrã principal”.</p>'}`+actions(bClose,!standalone()&&installEv?'<button type="button" class="btn primary" data-v="install">Instalar</button>':'');
+  }else if(v==='device'){
+    h=`<h2>Ligar outro aparelho</h2><p>Abra este link no outro aparelho.</p><p><b>Quem tiver o link pode ver, alterar e apagar as receitas deste caderno.</b> Use-o só nos seus aparelhos ou com quem partilha este caderno.</p>`+shareBox(inviteLink({name:c.name||'',repo:c.repo,token:c.token}))+actions(bClose);
+  }else if(v==='new'){
+    h=`<h2>Convidar uma pessoa</h2><label>Nome<input id="nvName" autocomplete="off" value="${esc(arg||'')}"></label><div id="nvSteps"></div><p class="ferr" id="syncErr"></p>`+actions(bClose,'<button type="button" class="btn primary" data-v="create">Criar convite</button>')+
+      (others().length?`<p class="lab">Pessoas convidadas</p><ul class="cads">${others().map((o,i)=>`<li><span>${esc(o.name)}</span><button type="button" class="btn ghost" data-v="again" data-i="${i}">Ver convite</button><button type="button" class="btn ghost" data-v="drop" data-i="${i}">Retirar</button></li>`).join('')}</ul>`:'');
+  }else if(v==='ready'){
+    h=`<h2>Convite para ${esc(fresh1.name)}</h2><p>Envie-o em privado, só a esta pessoa. Quem o tiver pode ver e alterar o caderno.</p>`+shareBox(inviteText(fresh1))+(fresh1.exp?`<p class="muted">A chave é válida até ${esc(fresh1.exp)}. Depois, crie um novo convite com o mesmo nome.</p>`:'')+actions('<button type="button" class="btn ghost" data-v="new">Voltar</button>',bClose);
+  }
+  syncIn.innerHTML=h; if(v==='new'){ $('#nvName').oninput=nvSteps; nvSteps(); }
+  if(!syncDlg.open) syncDlg.showModal(); syncDlg.scrollTop=0;
+}
+const pasteBox=()=>'<textarea id="invTxt" rows="4" aria-label="Convite" placeholder="https://…#convite=…"></textarea><p class="ferr" id="syncErr"></p>';
+const shareBox=t=>`<textarea id="shTxt" rows="6" readonly aria-label="Texto do convite">${esc(t)}</textarea><div class="srow"><button type="button" class="btn primary" data-v="copy">Copiar</button>${navigator.share?'<button type="button" class="btn ghost" data-v="share">Enviar…</button>':''}</div>`;
+const inviteText=o=>`Olá, ${o.name}! Preparei-lhe um caderno em A Minha App de Receitas. Só você e eu podemos abri-lo: você, para guardar as suas receitas; eu, para as consultar.\n\nAbra este link no telefone e siga os passos:\n${inviteLink(o)}\n\nO convite é pessoal; por favor, não o reencaminhe.`;
+const nvRepo=()=>{ const n=norm($('#nvName').value).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40), c=ghCfg(); return n&&c?c.repo.split('/')[0]+'/receitas-'+n:''; };
+function nvSteps(){
+  const full=nvRepo(), box=$('#nvSteps'); if(!full){ box.innerHTML='<p class="muted">Escreva o nome para ver os passos seguintes.</p>'; return; }
+  const [o,r]=full.split('/'), name=$('#nvName').value.trim(), keep=$('#nvTok')?$('#nvTok').value:'', know=others().some(x=>x.repo===full);
+  const u1='https://github.com/new?'+new URLSearchParams({name:r,owner:o,visibility:'private',description:'Caderno de receitas'});
+  const u2='https://github.com/settings/personal-access-tokens/new?'+new URLSearchParams({name:r.slice(0,40),description:'A Minha App de Receitas',target_name:o,expires_in:'366',contents:'write'});
+  box.innerHTML=`<ol class="how">${know?'':`<li><a class="btn ghost" href="${esc(u1)}" target="_blank" rel="noopener">1. Criar o caderno no GitHub</a><br>Confirme que está “Private” e toque em <b>Create repository</b>.</li>`}
+    <li><a class="btn ghost" href="${esc(u2)}" target="_blank" rel="noopener">${know?'1':'2'}. Criar a chave</a><br>Em “Repository access”, escolha <b>Only select repositories</b> e marque só <b>${esc(r)}</b>. Toque em <b>Generate token</b> e copie a chave.</li>
+    <li><label>${know?'2':'3'}. Cole aqui a chave<small>fica só neste aparelho e no convite</small><input id="nvTok" type="password" autocomplete="off" placeholder="github_pat_…"></label></li></ol>`;
+  $('#nvTok').value=keep;
+}
+/* Confirma que a chave abre este caderno, e só este, antes de a entregar a alguém */
+async function createInvite(){
+  const err=t=>{ throw new Error(t); }, name=$('#nvName').value.trim(), repo=nvRepo(), own=ghCfg();
+  if(!repo) err('Escreva o nome da pessoa.');
+  const token=ghClean($('#nvTok').value); if(!/^github_pat_\w{20,}$/.test(token)) err('A chave deve começar por “github_pat_”. Copie-a de novo no GitHub.');
+  if(repo.toLowerCase()===own.repo.toLowerCase()) err('Esse é o seu próprio caderno. Use outro nome.');
+  if(token===own.token) err('Essa é a chave do seu próprio caderno. Crie uma chave nova.');
+  const cfg={repo,token}, short=repo.split('/')[1]; let info;
+  try{ info=await ghApi(cfg,''); }catch(e){ err(e.status===401?'O GitHub não reconhece esta chave. Copie-a de novo.':e.status===404||e.status===403?`A chave não abre ${short}. Confirme que criou o caderno e que o marcou na chave.`:'Não foi possível falar com o GitHub. Verifique a internet.'); }
+  if(!info.private) err(`O caderno ${short} está público. No GitHub, mude-o para “Private” antes de convidar.`);
+  for(const x of [own.repo,...others().map(o=>o.repo)]) if(x.toLowerCase()!==repo.toLowerCase()){
+    let open=false; try{ await ghApi({repo:x,token},''); open=true; }catch(e){ if(e.status!==404&&e.status!==403) err('Não foi possível confirmar que a chave é segura. Tente de novo.'); }
+    if(open) err(`Esta chave também abre ${x.split('/')[1]}. Apague-a no GitHub e crie outra, marcando só ${short}.`); }
+  try{ await ghPost(cfg,'/git/blobs',{content:'',encoding:'utf-8'}); }
+  catch(e){ if(e.status===409||e.status===404){ try{ await ghPost(cfg,'/contents/data.json',{message:'Iniciar dados',content:btoa('{"recipes":[],"deleted":{}}')},'PUT'); }catch(x){ err('A chave não tem permissão para gravar. Em “Permissions”, escolha “Contents: Read and write”.'); } }
+    else err(e.status===403?'A chave não tem permissão para gravar. Em “Permissions”, escolha “Contents: Read and write”.':'Não foi possível falar com o GitHub. Tente de novo.'); }
+  const o={name,repo,token}; localStorage.setItem(OTHERS_KEY,JSON.stringify([...others().filter(x=>x.repo!==repo),o].sort((a,b)=>a.name.localeCompare(b.name,'pt'))));
+  const d=new Date(Date.now()+365*864e5); fresh1={...o,exp:'cerca de '+d.toLocaleDateString('pt-PT',{month:'long',year:'numeric'})+', se manteve o prazo sugerido'};
+}
+async function acceptInvite(){
+  const {repo,token,name}=invite, cur=ghCfg(); let rem=null;
+  try{ await ghApi({repo,token},''); }catch(e){ throw new Error(e.status===401||e.status===404||e.status===403?'Este convite já não é válido. Peça um novo.':'Não foi possível ligar. Verifique a internet e tente de novo.'); }
+  if(!cur){ /* receitas de exemplo por mexer: não vão para um caderno que já tem receitas */
+    try{ rem=JSON.parse(await ghApi({repo,token},'/contents/data.json',{},'text')); }catch(e){ if(e.status!==404&&e.status!==409) throw new Error('Não foi possível ler o caderno. Tente de novo.'); }
+    if(rem&&rem.recipes.length) for(const r of recipes.filter(r=>/^ex-/.test(r.id)&&!r.updated)){ await delRec(r.id); idx.delete(r.id); recipes=recipes.filter(x=>x!==r); } }
+  localStorage.setItem(GH_KEY,JSON.stringify(cur?{...cur,token}:{repo,token,name,invited:true}));
+  renderAll(); ghSync(true);
+}
+function openInvite(t){ invite=readInvite(t); if(/^#convite=/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
+  if(!invite){ syncView('paste'); $('#syncErr').textContent='Este convite está incompleto. Copie-o de novo.'; return; }
+  syncView(isIOS&&!standalone()&&!ghCfg()?'ios':'accept'); }
+const goView=repo=>{ try{ repo?sessionStorage.setItem(VIEW_KEY,repo):sessionStorage.removeItem(VIEW_KEY); }catch(e){} history.replaceState(null,'',location.pathname+location.search); location.reload(); };
+async function copyText(t,b){ let ok=false; try{ await navigator.clipboard.writeText(t); ok=true; }catch(e){ const a=$('#shTxt'); if(a){ a.focus(); a.select(); try{ ok=document.execCommand('copy'); }catch(x){} } } const was=b.textContent; b.textContent=ok?'Copiado':'Copie à mão'; setTimeout(()=>{ b.textContent=was; },1800); }
+syncIn.onclick=async e=>{
+  const b=e.target.closest('[data-v]'); if(!b) return; const v=b.dataset.v, o=b.dataset.i!==undefined?others()[+b.dataset.i]:null, bad=t=>{ $('#syncErr').textContent=t; };
+  if(v==='now'){ ghSync(true); syncDlg.close(); }
+  else if(v==='read'){ const i=readInvite($('#invTxt').value); if(!i){ bad('Não encontro um convite neste texto. Copie a mensagem inteira.'); return; } invite=i; syncView('accept'); }
+  else if(v==='copy') copyText($('#shTxt').value,b);
+  else if(v==='copyinv') copyText(inviteLink(invite),b);
+  else if(v==='share') navigator.share({text:$('#shTxt').value}).catch(()=>{});
+  else if(v==='create'||v==='doaccept'){ const t=b.textContent; b.disabled=true; b.textContent='A verificar…'; bad('');
+    try{ if(v==='create'){ await createInvite(); syncView('ready'); } else{ await acceptInvite(); syncView('done'); } }catch(x){ bad(x.message); b.disabled=false; b.textContent=t; } }
+  else if(v==='install'){ const i=installEv; installEv=null; syncDlg.close(); if(i) i.prompt(); }
+  else if(v==='again'){ fresh1=o; syncView('ready'); }
+  else if(v==='drop'){ if(!confirm(`Retirar o caderno de ${o.name} desta lista?\n\nAs receitas e o acesso dessa pessoa não mudam. Para lhe retirar o acesso, apague a chave no GitHub.`)) return;
+    localStorage.setItem(OTHERS_KEY,JSON.stringify(others().filter(x=>x.repo!==o.repo))); try{ indexedDB.deleteDatabase(viewDB(o.repo)); }catch(x){} cadUI(); syncView('new'); }
+  else if(v==='manual') manualCfg();
+  else syncView(v);
 };
+function manualCfg(){
+  const c=ghCfg(), repo=prompt('Repositório privado dos dados (utilizador/nome):',c?c.repo:'7678rod/receitas-dados'); if(repo===null) return;
+  if(!repo.trim()){ if(c&&!confirm('Desligar a sincronização neste aparelho? As receitas ficam aqui.')) return; localStorage.removeItem(GH_KEY); ghSay('Sincronização','off'); cadUI(); syncDlg.close(); return; }
+  if(c&&ghClean(repo)!==c.repo&&!confirm('Atenção: as receitas deste aparelho vão juntar-se às do outro caderno. Continuar?')) return;
+  const token=prompt('Chave de acesso do GitHub:',c?c.token:''); if(!token) return;
+  localStorage.setItem(GH_KEY,JSON.stringify({...(c&&ghClean(repo)===c.repo?c:{}),repo:ghClean(repo),token:ghClean(token)}));
+  syncDlg.close(); ghSync(true);
+}
+$('#ghBtn').onclick=()=>syncView('home');
+$('#cloud').onclick=()=>{ if(!ghCfg()) syncView('home'); else if(ghBusy) toast($('#ghBtn').textContent); else ghSync(true); };
+$('#devBtn').onclick=()=>syncView('device'); $('#invBtn').onclick=()=>syncView('new');
+/* Seletor de cadernos ao lado do título: só no aparelho de quem administra, que tem a lista de pessoas convidadas */
+const cadBtn=$('#cadBtn'), cadMenu=$('#cadMenu');
+function cadOpen(on){ cadMenu.hidden=!on; cadBtn.setAttribute('aria-expanded',on); }
+function cadUI(){
+  let c=null; try{ c=JSON.parse(localStorage.getItem(GH_KEY)); }catch(e){} const adm=!!c&&!c.invited, L=adm?others():[];
+  $('#shareLinks').hidden=!c||RO; $('#invWrap').hidden=!adm; cadBtn.hidden=!L.length; if(!L.length) cadOpen(false);
+  cadMenu.innerHTML=`<button type="button" data-r=""${RO?'':' aria-current="true"'}><span>O meu caderno</span>${RO?'':'<span>✓</span>'}</button><p>Consultar, sem editar</p>`+L.map(o=>{ const on=RO&&VIEW.repo===o.repo; return `<button type="button" data-r="${esc(o.repo)}"${on?' aria-current="true"':''}><span>${esc(o.name)}</span>${on?'<span>✓</span>':''}</button>`; }).join('');
+}
+cadBtn.onclick=()=>cadOpen(cadMenu.hidden);
+cadMenu.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(b.getAttribute('aria-current')) cadOpen(false); else goView(b.dataset.r); };
+document.addEventListener('pointerdown',e=>{ if(!cadMenu.hidden&&!e.target.closest('.brandrow')) cadOpen(false); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!cadMenu.hidden){ cadOpen(false); cadBtn.focus(); } });
+syncDlg.addEventListener('close',cadUI); cadUI();
+if(RO){ document.body.classList.add('ro'); $('#roName').textContent=VIEW.name; $('#roBar').hidden=false; $('#roBack').onclick=()=>goView(''); }
+window.addEventListener('hashchange',()=>{ if(/^#convite=/.test(location.hash)&&!RO) openInvite(location.hash); });
 window.addEventListener('online',()=>ghSoon(300));
 /* Ao abrir a app, verifica logo; ao sair, envia o que estiver pendente; com a app aberta, verifica a cada minuto */
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ ghTick=Date.now(); ghSoon(200); } else if(ghTimer) ghSync(); });
 let ghTick=Date.now();
 setInterval(()=>{ if(document.visibilityState==='visible'&&!ghBusy&&Date.now()-ghTick>=60000){ ghTick=Date.now(); ghSync(); } },15000);
-if(!ghCfg()) ghSay('Sincronização GitHub','off');
+if(!ghCfg()) ghSay('Sincronização','off');
 
 /* ---------- Início ---------- */
 (async function init(){
   try{ db=await openDB(); recipes=(await tx('recipes','readonly',s=>s.getAll())||[]).map(unpackRec); }
   catch(e){ db=null; recipes=[]; $('#warn').hidden=false; }
-  if(!(await getMeta('seeded').catch(()=>null)) && !recipes.length){
+  let fresh=false;
+  if(!RO && !(await getMeta('seeded').catch(()=>null)) && !recipes.length){ fresh=true;
     for(const r of samples()){ recipes.push(r); try{ await dbPut(r); }catch(e){} }
     await setMeta('seeded',true).catch(()=>{});
   }
@@ -2520,6 +2677,9 @@ if(!ghCfg()) ghSay('Sincronização GitHub','off');
   recipes.forEach(reindex);
   route();
   upgradePhotos().catch(()=>{}).then(()=>ghSync());
+  if(RO) return;
+  const inv=/^#convite=/.test(location.hash)&&location.hash;
+  if(inv) openInvite(inv); else if(fresh&&!ghCfg()&&standalone()) syncView('start');
   setTimeout(()=>offerSaoImport().catch(()=>{}),400);
 })();
 })();
