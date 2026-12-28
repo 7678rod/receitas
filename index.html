@@ -105,9 +105,16 @@ aside.side{position:sticky;top:134px;align-self:start;max-height:calc(100vh - 15
 .f em{font-style:normal;color:var(--muted);font-size:.8rem}
 .f.zero{opacity:.5}
 #grid .card{touch-action:pan-y pinch-zoom}
-.card.swiping{z-index:5;will-change:transform;user-select:none;-webkit-user-select:none;box-shadow:0 10px 30px rgba(28,22,19,.3)}
-.swipe{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:var(--ink);border-radius:999px;padding:9px 18px;font-size:.95rem;font-weight:600;opacity:.75;pointer-events:none}
-.card.far .swipe{background:var(--hot);color:#fff;opacity:1}
+.card{-webkit-user-drag:none}
+.card.swiping{user-select:none;-webkit-user-select:none}
+.card.swiping>:not(.swbg){transform:translateX(var(--dx,0));will-change:transform}
+.card.glide>:not(.swbg){transition:transform .2s cubic-bezier(.2,.7,.3,1)}
+.card.swiping .thumb{background:var(--dark)}.card.nop.swiping .thumb{background:#ffe3b3}
+.swbg{position:absolute;inset:0;z-index:-2;display:flex;align-items:center;justify-content:flex-start;padding:0 10px;background:#fbb931;color:#1c1613;transition:background .15s,color .15s}
+.card.left .swbg{justify-content:flex-end}
+.swbg span{display:grid;justify-items:center;gap:4px;font-size:.78rem;font-weight:600;transition:transform .15s}
+.swbg svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card.far .swbg{background:var(--hot);color:#fff}.card.far .swbg span{transform:scale(1.12)}
 .count small button{border:0;background:none;padding:4px 0;font:inherit;color:var(--hot);cursor:pointer}
 #toast button{border:0;background:none;color:#fbb931;font:inherit;font-weight:600;padding:6px 0 6px 18px;cursor:pointer}
 @keyframes drawer{from{transform:translateX(-100%)}}
@@ -898,7 +905,11 @@ function hideRecipe(r,on,el){
   const had=Object.hasOwn(hideOne,r.id), old=hideOne[r.id];
   if(on) hideOne[r.id]=1; else if(byWord(r)) hideOne[r.id]=0; else delete hideOne[r.id];
   saveOne(); sel.delete(r.id);
-  if(el&&visible.length>1){ el.remove(); visible=visible.filter(x=>x.id!==r.id); renderCover(); renderFilters(); renderCount(visible.length); updateSelBar(); }
+  if(el&&visible.length>1){
+    const near=[...$('#grid').children].filter(c=>{ const b=c.getBoundingClientRect(); return c!==el&&b.bottom>-300&&b.top<innerHeight+500; }), was=near.map(c=>c.getBoundingClientRect());
+    el.remove(); visible=visible.filter(x=>x.id!==r.id); renderCover(); renderFilters(); renderCount(visible.length); updateSelBar();
+    if(!matchMedia('(prefers-reduced-motion:reduce)').matches) near.forEach((c,i)=>{ const b=c.getBoundingClientRect(), dx=was[i].left-b.left, dy=was[i].top-b.top; if(dx||dy) c.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.7,.3,1)'}); });
+  }
   else if(location.hash.startsWith('#r/')) location.hash=''; else renderAll();
   toast(on?'Receita escondida neste aparelho':'A receita voltou à lista','Anular',()=>{ if(had) hideOne[r.id]=old; else delete hideOne[r.id]; saveOne(); renderAll(); });
 }
@@ -2251,23 +2262,28 @@ $('#hides').onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.unhide) setHides(hideWords.filter((w,i)=>i!==+b.dataset.unhide));
   else togglePeek(); };
 $('#count').onclick=e=>{ if(e.target.closest('[data-peek]')) togglePeek(); };
-/* Deslizar um cartão para o lado esconde a receita (ou, entre as escondidas, volta a mostrá-la) */
+/* Deslizar dentro do cartão, como no Gmail: o cartão fica no lugar e o conteúdo desvia-se, mostrando a ação por baixo.
+   Usam-se eventos de toque, e não de ponteiro, porque o iOS cancela estes últimos quando julga que a página vai rolar. */
 { const grid=$('#grid'); let g=null, block=0;
-  const end=ok=>{ if(!g) return; const {el,on,dx,r,t}=g, w=el.offsetWidth, was=g.go; g=null; if(!was) return;
-    block=Date.now(); const far=ok&&(Math.abs(dx)>w*.42||(Math.abs(dx)>45&&Math.abs(dx)/(Date.now()-t)>.55));
-    el.style.transition='transform .2s ease-out,opacity .2s';
-    if(far){ el.style.transform=`translateX(${Math.sign(dx)*innerWidth}px)`; el.style.opacity=0; setTimeout(()=>hideRecipe(r,on,el),190); }
-    else{ el.style.transform=''; el.querySelector('.swipe')?.remove(); setTimeout(()=>{ el.classList.remove('swiping'); el.style.transition=''; },210); } };
-  grid.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse'||selMode) return; if(!e.isPrimary){ end(false); return; }
-    const el=e.target.closest('.card'), r=el&&recipes.find(x=>x.id===el.dataset.id); if(!r||e.clientX<18||e.clientX>innerWidth-18) return; /* as margens são do gesto de recuar do iPhone */
-    g={el,r,x:e.clientX,y:e.clientY,t:Date.now(),dx:0,id:e.pointerId,on:!peek,go:false}; });
-  grid.addEventListener('pointermove',e=>{ if(!g||e.pointerId!==g.id) return; const dx=e.clientX-g.x, dy=e.clientY-g.y;
-    if(!g.go){ if(Math.abs(dy)>12&&Math.abs(dy)>=Math.abs(dx)){ g=null; return; } if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.3) return;
-      g.go=true; g.x=e.clientX; g.el.classList.add('swiping'); try{ g.el.setPointerCapture(e.pointerId); }catch(x){}
-      g.el.insertAdjacentHTML('beforeend',`<b class="swipe">${g.on?'Esconder':'Mostrar'}</b>`); return; }
-    g.dx=dx; g.el.style.transform=`translateX(${dx}px) rotate(${dx/40}deg)`; g.el.classList.toggle('far',Math.abs(dx)>g.el.offsetWidth*.42); });
-  grid.addEventListener('pointerup',e=>{ if(g&&e.pointerId===g.id) end(true); });
-  grid.addEventListener('pointercancel',e=>{ if(g&&e.pointerId===g.id) end(false); });
+  const EYE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>', OFF='<path d="M4 3.5l16 17"/>';
+  const move=(el,x)=>el.style.setProperty('--dx',x+'px');
+  const clean=el=>{ el.classList.remove('swiping','far','glide','left'); el.style.removeProperty('--dx'); el.querySelector('.swbg')?.remove(); };
+  const end=ok=>{ if(!g) return; const {el,r,on,dx,w,go,vx}=g; g=null; if(!go) return;
+    block=Date.now(); el.classList.add('glide');
+    if(ok&&(Math.abs(dx)>w*.36||(Math.abs(dx)>24&&Math.abs(vx)>.45&&vx*dx>0))){ el.classList.add('far'); move(el,Math.sign(dx)*(w+4)); setTimeout(()=>hideRecipe(r,on,el),230); }
+    else{ move(el,0); setTimeout(()=>clean(el),220); } };
+  grid.addEventListener('touchstart',e=>{ if(e.touches.length>1){ end(false); return; } if(g||selMode) return;
+    const t=e.touches[0], el=e.target.closest('.card'), r=el&&!el.classList.contains('glide')&&recipes.find(x=>x.id===el.dataset.id); if(!r||t.clientX<14) return; /* a margem é do gesto de recuar do iPhone */
+    g={el,r,on:!peek,x:t.clientX,y:t.clientY,lx:t.clientX,lt:e.timeStamp,vx:0,dx:0,w:el.offsetWidth,go:false}; },{passive:true});
+  grid.addEventListener('touchmove',e=>{ if(!g) return; const t=e.touches[0], dx=t.clientX-g.x, dy=t.clientY-g.y;
+    if(!g.go){ if(Math.max(Math.abs(dx),Math.abs(dy))<5) return; if(Math.abs(dx)<=Math.abs(dy)*1.1){ g=null; return; }
+      if(!e.cancelable){ g=null; return; }
+      g.go=true; g.el.insertAdjacentHTML('afterbegin',`<div class="swbg" aria-hidden="true"><span>${EYE}${g.on?OFF:''}</svg>${g.on?'Esconder':'Mostrar'}</span></div>`); g.el.classList.add('swiping'); }
+    e.preventDefault();
+    const dt=e.timeStamp-g.lt; if(dt>0){ g.vx=.6*(t.clientX-g.lx)/dt+.4*g.vx; g.lx=t.clientX; g.lt=e.timeStamp; }
+    g.dx=dx; move(g.el,dx); g.el.classList.toggle('left',dx<0); g.el.classList.toggle('far',Math.abs(dx)>g.w*.36); },{passive:false});
+  grid.addEventListener('touchend',()=>end(true)); grid.addEventListener('touchcancel',()=>end(false));
+  grid.addEventListener('dragstart',e=>{ if(g) e.preventDefault(); });
   grid.addEventListener('click',e=>{ if(Date.now()-block<400){ e.preventDefault(); e.stopPropagation(); } },true);
 }
 $('#chips').onclick=e=>{ const b=e.target.closest('.chip'); if(!b) return;
