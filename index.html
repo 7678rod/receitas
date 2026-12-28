@@ -104,6 +104,14 @@ aside.side{position:sticky;top:134px;align-self:start;max-height:calc(100vh - 15
 .f span{flex:1}
 .f em{font-style:normal;color:var(--muted);font-size:.8rem}
 .f.zero{opacity:.5}
+.hidef{display:flex;gap:8px;margin:0 0 4px}
+.hidef input{flex:1;min-width:0;width:0;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);padding:9px 14px;font:inherit;font-size:16px}
+.hidef .btn{flex:none;padding:9px 14px}
+.hword{display:flex;align-items:center;gap:9px;width:100%;margin:0 0 0 -8px;padding:4px 8px;font-size:.93rem}
+.hword span{flex:1;min-width:0;overflow-wrap:anywhere}.hword em{font-style:normal;color:var(--muted);font-size:.8rem}
+.hword button{border:0;background:var(--tag);color:var(--ink);border-radius:999px;width:32px;height:32px;font-size:1.05rem;line-height:1;cursor:pointer;flex:none}
+#hides p{margin:6px 0 0;font-size:.82rem;line-height:1.4;color:var(--muted)}#hides .linkbtn{padding:6px 0}
+.count small{display:block;font-size:.88rem;letter-spacing:0;line-height:1.4;font-weight:400;color:var(--muted);margin-top:4px}
 .clearall{width:100%;margin:0 0 20px}
 .clearall:not(:disabled){border-color:var(--hot);color:var(--hot)}
 .clearall:disabled{opacity:.5;cursor:default}
@@ -435,6 +443,9 @@ footer .linkbtn:hover{color:var(--hot)}
     <button class="btn ghost clearall" id="clearF" disabled>Limpar todos os filtros</button>
     <h4>Dieta</h4>
     <div id="diets"></div>
+    <h4 class="mt">Esconder receitas com</h4>
+    <form id="hideF" class="hidef" novalidate><input id="hideIn" placeholder="ex.: banana" aria-label="Ingrediente ou palavra a esconder" autocomplete="off" autocapitalize="none" enterkeyhint="done" maxlength="60"><button type="submit" class="btn ghost">Esconder</button></form>
+    <div id="hides" aria-live="polite"></div>
     <h4 class="mt">Autor</h4>
     <div id="authors"></div>
     <h4 class="mt">Tipo de prato</h4>
@@ -706,9 +717,23 @@ function guessDiet(r){
   if(lines.some(l=>NONVEG_RE.test(l))) return 'nonveg';
   return (r.ingredients||[]).length?'veg':'';
 }
+/* Receitas escondidas neste aparelho: a lista de palavras não é sincronizada nem altera as receitas.
+   Compara palavras inteiras, no singular ou no plural, só no título e nos ingredientes. */
+const HIDE_KEY='receitas-esconder', hideIdx=new Map();
+const sing=w=>w.length<4?w:w.replace(/(oes|aes|aos)$/,'ao').replace(/([aou])is$/,'$1l').replace(/eis$/,'el').replace(/([aeo])res$/,'$1r').replace(/zes$/,'z').replace(/ns$/,'m').replace(/([^s])s$/,'$1');
+/* Nomes compostos que não são o ingrediente da primeira palavra */
+const HIDE_JOIN=/ (noz moscada|alho france(?:se)?|alho porro|batata doce|couve flor|trigo sarraceno)(?= )/g;
+const hideNorm=t=>{ let x=' '+(norm(t).match(/[a-z0-9]+/g)||[]).map(sing).join(' ')+' '; return x.replace(HIDE_JOIN,m=>' '+m.replace(/ /g,'').replace('francese','france')); };
+const hideText=r=>[r.title,...(r.ingredients||[])].map(l=>hideNorm(norm(l).replace(/\bsem [a-z]+/g,' '))).join('|');
+let hideWords=[];
+try{ const v=JSON.parse(localStorage.getItem(HIDE_KEY)); if(Array.isArray(v)) hideWords=v.filter(w=>typeof w==='string'&&hideNorm(w).trim()); }catch(e){}
+const hasWord=(r,w)=>(hideIdx.get(r.id)||'').includes(hideNorm(w));
+const isHidden=r=>hideWords.some(w=>hasWord(r,w));
+let peek=false; /* a ver só as escondidas */
+const inView=r=>isHidden(r)===peek;
 const dietIdx=new Map();
 const dietOf=r=>r.veg===true?'veg':r.veg===false?'nonveg':(dietIdx.has(r.id)?dietIdx.get(r.id):guessDiet(r));
-function reindex(r){ dietIdx.set(r.id,guessDiet(r)); const o=r.orig||{}; idx.set(r.id,norm([r.title,r.cuisine,r.course,r.synopsis,r.author,(r.ingredients||[]).join(' '),r.source&&r.source.site,o.title,(o.ingredients||[]).join(' ')].join(' '))); }
+function reindex(r){ hideIdx.set(r.id,hideText(r)); dietIdx.set(r.id,guessDiet(r)); const o=r.orig||{}; idx.set(r.id,norm([r.title,r.cuisine,r.course,r.synopsis,r.author,(r.ingredients||[]).join(' '),r.source&&r.source.site,o.title,(o.ingredients||[]).join(' ')].join(' '))); }
 function store(r){ const i=recipes.findIndex(x=>x.id===r.id); if(i>=0) recipes[i]=r; else recipes.push(r); reindex(r); }
 const isLink=r=>!!(r.source&&r.source.url)&&!(r.ingredients||[]).length&&!(r.steps||[]).length;
 function shown(r,lang){ return lang==='or'&&r.orig?{...r,...r.orig}:r; }
@@ -843,8 +868,20 @@ function checkGroup(sel,key,set,of,none,base){
     : '<p class="muted small">Nenhum ainda.</p>';
   return names.filter(n=>n!==none);
 }
+function renderHides(){
+  const n=recipes.filter(isHidden).length; if(!n) peek=false;
+  $('#hides').innerHTML=hideWords.map((w,i)=>`<div class="hword"><span>${esc(w)}</span><em>${recipes.filter(r=>hasWord(r,w)).length}</em><button type="button" data-unhide="${i}" aria-label="Voltar a mostrar receitas com ${esc(w)}">×</button></div>`).join('')
+    +(n?`<button type="button" class="linkbtn" data-peek>${peek?'Voltar às outras receitas':n===1?'Ver a receita escondida':`Ver as ${n} receitas escondidas`}</button>`:'')
+    +'<p>Só neste aparelho; as receitas não são apagadas.</p>';
+}
+function setHides(list){
+  hideWords=list; peek=false; recipes.forEach(r=>{ if(isHidden(r)) sel.delete(r.id); });
+  try{ localStorage.setItem(HIDE_KEY,JSON.stringify(list)); }catch(e){ alert('Não foi possível guardar esta escolha neste aparelho.'); }
+  if(location.hash.startsWith('#r/')) location.hash=''; else renderAll();
+}
 function renderFilters(){
-  const found=recipes.filter(matchesSearch);
+  renderHides();
+  const found=recipes.filter(r=>inView(r)&&matchesSearch(r));
   const base=skip=>found.filter(r=>passAll(r,skip));
   radioGroup('#diets','diet',[['all','Todas',()=>true],['veg','Vegetarianas',r=>dietOf(r)==='veg'],['nonveg','Não vegetarianas',r=>dietOf(r)==='nonveg']],base('diet'));
   const courses=checkGroup('#courses','courses',state.courses,courseOf,NOCOURSE,base('course'));
@@ -875,7 +912,7 @@ function card(r){
 /* Capa: uma receita com foto, diferente a cada dia */
 let coverKey=null;
 function renderCover(){
-  const L=recipes.filter(r=>r.photos&&r.photos.length).sort((a,b)=>a.id<b.id?-1:1), d=new Date();
+  const L=recipes.filter(r=>r.photos&&r.photos.length&&!isHidden(r)).sort((a,b)=>a.id<b.id?-1:1), d=new Date();
   const r=L.length?L[Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)%L.length]:null;
   const src=r?url(r.photos[0],'full'):'', key=r?src+r.id+r.title:'-';
   if(key===coverKey) return; coverKey=key;
@@ -889,9 +926,10 @@ function renderCover(){
 }
 let visible=[];
 function renderList(){
-  const list=visible=recipes.filter(r=>matchesSearch(r)&&passAll(r))
+  const list=visible=recipes.filter(r=>inView(r)&&matchesSearch(r)&&passAll(r))
     .sort(SORTS[sortBy]);
-  $('#count').textContent=`${list.length} ${list.length===1?'receita':'receitas'}`;
+  const nh=peek?0:recipes.filter(r=>isHidden(r)&&matchesSearch(r)&&passAll(r)).length;
+  $('#count').innerHTML=`${list.length} ${list.length===1?'receita':'receitas'}`+(peek?'<small>Escondidas neste aparelho</small>':nh?`<small>${nh} ${nh===1?'escondida':'escondidas'} neste aparelho</small>`:'');
   $('#grid').innerHTML=list.length?list.map(card).join('')
     :`<div class="empty" style="grid-column:1/-1">${recipes.length?'Nenhuma receita corresponde à pesquisa.':'Ainda não há receitas. Comece por “Nova receita”.'}</div>`;
 }
@@ -2180,6 +2218,10 @@ $('#side').addEventListener('change',e=>{
   else return;
   if(location.hash.startsWith('#r/')) location.hash=''; else renderAll();
 });
+$('#hideF').onsubmit=e=>{ e.preventDefault(); const i=$('#hideIn'), k=hideWords.map(hideNorm), add=i.value.split(/[,;]/).map(w=>w.trim()).filter(w=>{ const n=hideNorm(w); return n.trim()&&!k.includes(n)&&k.push(n); }); i.value=''; if(add.length) setHides([...hideWords,...add]); };
+$('#hides').onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.unhide) setHides(hideWords.filter((w,i)=>i!==+b.dataset.unhide));
+  else{ peek=!peek; document.body.classList.remove('drawer'); if(location.hash.startsWith('#r/')) location.hash=''; else renderAll(); } };
 $('#chips').onclick=e=>{ const b=e.target.closest('.chip'); if(!b) return;
   const c=b.dataset.c, only=state.courses.size===1&&state.courses.has(c);
   state.courses.clear(); if(c&&!only) state.courses.add(c); renderAll(); };
