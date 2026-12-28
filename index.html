@@ -128,6 +128,8 @@ main{min-width:0}
 .csub{min-width:0;overflow-wrap:break-word}
 .csub span{display:block}
 .card.nop .csub{color:#5c5148}
+.cwho{display:block;margin-top:5px;font-size:.8rem;line-height:1.25;color:rgba(255,255,255,.88);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card.nop .cwho{color:#5c5148}
 .arr{flex:none;width:17px;height:17px}
 .selmode .arr{visibility:hidden}
 .cb{min-width:0}
@@ -433,6 +435,8 @@ footer .linkbtn:hover{color:var(--hot)}
     <button class="btn ghost clearall" id="clearF" disabled>Limpar todos os filtros</button>
     <h4>Dieta</h4>
     <div id="diets"></div>
+    <h4 class="mt">Autor</h4>
+    <div id="authors"></div>
     <h4 class="mt">Tipo de prato</h4>
     <div id="courses"></div>
     <h4 class="mt">Tipo de culinária</h4>
@@ -680,7 +684,7 @@ const setMeta=async(k,v)=>{ if(db) await tx('meta','readwrite',s=>s.put({key:k,v
 /* ---------- Estado ---------- */
 let recipes=[];
 const idx=new Map();
-const state={q:'',cuisines:new Set(),courses:new Set(),origin:'all',diet:'all',rating:'all',made:'all'};
+const state={q:'',cuisines:new Set(),courses:new Set(),authors:new Set(),origin:'all',diet:'all',rating:'all',made:'all'};
 let flash='';
 let listScroll=0, curId=null, curLang='pt';
 /* Dieta: indicação manual (r.veg) ou deteção pelos ingredientes, em português, inglês, francês, espanhol e italiano */
@@ -807,11 +811,17 @@ let sortBy='az';
 try{ const v=localStorage.getItem(SORT_KEY); if(v&&SORTS.hasOwnProperty(v)) sortBy=v; }catch(e){}
 $('#sort').value=sortBy;
 $('#sort').onchange=e=>{ sortBy=e.target.value; try{ localStorage.setItem(SORT_KEY,sortBy); }catch(x){} renderList(); };
+/* Autor da receita ou, na sua falta, o site de onde veio */
+const NOAUTHOR='Sem autor indicado';
+const siteName=h=>/(^|\.)bbcgoodfood/.test(h)?'BBC Good Food':/(^|\.)bbc\./.test(h)?'BBC':h;
+const whoOf=r=>(r.author||'').trim()||siteName((r.source&&r.source.site)||'');
+const authorOf=r=>whoOf(r)||NOAUTHOR;
 const isSite=r=>!!(r.source&&r.source.url);
 const FACETS={
   diet:r=>state.diet==='all'||dietOf(r)===state.diet,
   course:r=>!state.courses.size||state.courses.has(courseOf(r)),
   cuisine:r=>!state.cuisines.size||state.cuisines.has(cat(r)),
+  author:r=>!state.authors.size||state.authors.has(authorOf(r)),
   rating:r=>{ const n=r.rating||0; return state.rating==='all'||(state.rating==='none'?!n:n>=+state.rating); },
   made:r=>state.made==='all'||(state.made==='yes'?!!r.made:state.made==='todo'?(!!r.todo&&!r.made):!r.made),
   origin:r=>state.origin==='all'||(state.origin==='site')===isSite(r)
@@ -839,16 +849,17 @@ function renderFilters(){
   radioGroup('#diets','diet',[['all','Todas',()=>true],['veg','Vegetarianas',r=>dietOf(r)==='veg'],['nonveg','Não vegetarianas',r=>dietOf(r)==='nonveg']],base('diet'));
   const courses=checkGroup('#courses','courses',state.courses,courseOf,NOCOURSE,base('course'));
   const cuisines=checkGroup('#filters','cuisines',state.cuisines,cat,NOCAT,base('cuisine'));
+  checkGroup('#authors','authors',state.authors,authorOf,NOAUTHOR,base('author'));
   radioGroup('#ratings','rating',[['all','Todas',()=>true],['5','★★★★★',r=>(r.rating||0)>=5],['4','★★★★ ou mais',r=>(r.rating||0)>=4],['3','★★★ ou mais',r=>(r.rating||0)>=3],['none','Sem avaliação',r=>!r.rating]],base('rating'));
   radioGroup('#mades','made',[['all','Todas',()=>true],['yes','Já feitas',r=>!!r.made],['todo','A fazer',r=>!!r.todo&&!r.made],['no','Nunca feitas',r=>!r.made]],base('made'));
   radioGroup('#origins','origin',[['all','Todas',()=>true],['mine','Pessoais',r=>!isSite(r)],['site','De sites',r=>isSite(r)]],base('origin'));
-  const nf=state.cuisines.size+state.courses.size+['diet','rating','made','origin'].filter(k=>state[k]!=='all').length;
+  const nf=state.cuisines.size+state.courses.size+state.authors.size+['diet','rating','made','origin'].filter(k=>state[k]!=='all').length;
   $('#fN').hidden=!nf; $('#fN').textContent=nf;
   $('#chips').hidden=!courses.length;
   const cx=$('#chips').scrollLeft;
   $('#chips').innerHTML=[['','Todas'],...courses.map(n=>[n,n])].map(([k,l])=>{ const on=k?state.courses.has(k):!state.courses.size; return `<button type="button" class="chip${on?' on':''}" aria-pressed="${on}" data-c="${esc(k)}">${esc(l)}</button>`; }).join('');
   $('#chips').scrollLeft=cx;
-  $('#clearF').disabled=!state.q.trim()&&!state.cuisines.size&&!state.courses.size&&['diet','rating','made','origin'].every(k=>state[k]==='all');
+  $('#clearF').disabled=!state.q.trim()&&!state.cuisines.size&&!state.courses.size&&!state.authors.size&&['diet','rating','made','origin'].every(k=>state[k]==='all');
   $('#cuisineList').innerHTML=cuisines.map(n=>`<option value="${esc(n)}">`).join('');
   $('#courseList').innerHTML=[...new Set([...COURSE_SUGGEST,...courses])].map(n=>`<option value="${esc(n)}">`).join('');
 }
@@ -857,8 +868,9 @@ function card(r){
   const img=p?`<img src="${url(p,'thumb')}" srcset="${url(p,'thumb')} 480w, ${url(p,'full')} 1600w" sizes="(max-width:600px) 65vw, 300px" alt="" loading="lazy" decoding="async">`:'';
   const sub=[(r.cuisine||'').trim(),r.time].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('');
   const st=r.made?'Já feita':r.todo?'A fazer':'';
-  const stars=r.rating?`<span class="cstarrow" role="group" aria-label="Avaliação">${[1,2,3,4,5].map(i=>`<button type="button" class="cstar${i<=r.rating?' on':''}" data-s="${i}" aria-label="${i} ${i>1?'estrelas':'estrela'}">★</button>`).join('')}</span>`:'';
-  return `<a class="card${p?'':' nop'}${sel.has(r.id)?' sel':''}" data-id="${esc(r.id)}" href="#r/${encodeURIComponent(r.id)}"><div class="thumb">${img}</div><div class="ctop"><div class="csub">${sub}</div><svg class="ic arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M8 6h10v10"/></svg></div><span class="ck" aria-hidden="true">✓</span><div class="cb">${st?`<span class="cstate">${st}</span>`:''}<h3>${esc(r.title)}</h3>${stars}</div></a>`;
+  /* No cartão, só o nome, sem o que vem entre parênteses */
+  const who=whoOf(r).replace(/\s*\([^)]*\)\s*$/,'')||whoOf(r), stars=r.rating?`<span class="cstarrow" role="group" aria-label="Avaliação">${[1,2,3,4,5].map(i=>`<button type="button" class="cstar${i<=r.rating?' on':''}" data-s="${i}" aria-label="${i} ${i>1?'estrelas':'estrela'}">★</button>`).join('')}</span>`:'';
+  return `<a class="card${p?'':' nop'}${sel.has(r.id)?' sel':''}" data-id="${esc(r.id)}" href="#r/${encodeURIComponent(r.id)}"><div class="thumb">${img}</div><div class="ctop"><div class="csub">${sub}</div><svg class="ic arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M8 6h10v10"/></svg></div><span class="ck" aria-hidden="true">✓</span><div class="cb">${st?`<span class="cstate">${st}</span>`:''}<h3>${esc(r.title)}</h3>${who?`<span class="cwho">${esc(who)}</span>`:''}${stars}</div></a>`;
 }
 /* Capa: uma receita com foto, diferente a cada dia */
 let coverKey=null;
@@ -2171,7 +2183,7 @@ $('#side').addEventListener('change',e=>{
 $('#chips').onclick=e=>{ const b=e.target.closest('.chip'); if(!b) return;
   const c=b.dataset.c, only=state.courses.size===1&&state.courses.has(c);
   state.courses.clear(); if(c&&!only) state.courses.add(c); renderAll(); };
-$('#clearF').onclick=()=>{ state.cuisines.clear(); state.courses.clear(); state.diet=state.rating=state.made=state.origin='all'; state.q=''; $('#q').value='';
+$('#clearF').onclick=()=>{ state.cuisines.clear(); state.courses.clear(); state.authors.clear(); state.diet=state.rating=state.made=state.origin='all'; state.q=''; $('#q').value='';
   document.body.classList.remove('drawer'); if(location.hash.startsWith('#r/')) location.hash=''; else renderAll(); };
 const newDlg=$('#newDlg');
 /* ---------- Ditar receita ---------- */
