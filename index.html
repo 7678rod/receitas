@@ -104,6 +104,7 @@ aside.side{position:sticky;top:134px;align-self:start;max-height:calc(100vh - 15
 .f span{flex:1}
 .f em{font-style:normal;color:var(--muted);font-size:.8rem}
 .f.zero{opacity:.5}
+@keyframes drawer{from{transform:translateX(-100%)}}
 .hidef{display:flex;gap:8px;margin:0 0 4px}
 .hidef input{flex:1;min-width:0;width:0;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);padding:9px 14px;font:inherit;font-size:16px}
 .hidef .btn{flex:none;padding:9px 14px}
@@ -377,8 +378,10 @@ footer .linkbtn:hover{color:var(--hot)}
 @media (max-width:900px){
   .menuBtn{display:grid;border:1px solid var(--line);box-shadow:none}
   .layout{grid-template-columns:minmax(0,1fr);padding-top:10px}
-  aside.side{position:fixed;top:0;left:0;bottom:0;max-height:none;width:min(310px,86vw);background:var(--surface);padding:calc(22px + env(safe-area-inset-top,0px)) 22px 22px;z-index:50;visibility:hidden;transform:translateX(-105%);transition:transform .2s,visibility .2s;border-radius:0 26px 26px 0}
-  body.drawer aside.side{transform:none;visibility:visible}
+  aside.side{display:none;position:fixed;top:0;left:0;height:100vh;height:100dvh;max-height:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch;width:min(310px,86vw);background:var(--surface);padding:calc(22px + env(safe-area-inset-top,0px)) 22px calc(40px + env(safe-area-inset-bottom,0px));z-index:50;border-radius:0 26px 26px 0}
+  body.drawer aside.side{display:block;animation:drawer .2s ease-out}
+  /* Espaço para o campo ficar acima do teclado */
+  body.drawer aside.side.kb{padding-bottom:50vh}
   body.drawer .scrim{display:block;position:fixed;inset:0;background:rgba(15,12,8,.5);z-index:45}
   .detail{display:block;min-height:0}
   .photocol{position:relative;height:min(94vw,54vh)}
@@ -443,9 +446,6 @@ footer .linkbtn:hover{color:var(--hot)}
     <button class="btn ghost clearall" id="clearF" disabled>Limpar todos os filtros</button>
     <h4>Dieta</h4>
     <div id="diets"></div>
-    <h4 class="mt">Esconder receitas com</h4>
-    <form id="hideF" class="hidef" novalidate><input id="hideIn" placeholder="ex.: banana" aria-label="Ingrediente ou palavra a esconder" autocomplete="off" autocapitalize="none" enterkeyhint="done" maxlength="60"><button type="submit" class="btn ghost">Esconder</button></form>
-    <div id="hides" aria-live="polite"></div>
     <h4 class="mt">Autor</h4>
     <div id="authors"></div>
     <h4 class="mt">Tipo de prato</h4>
@@ -458,6 +458,9 @@ footer .linkbtn:hover{color:var(--hot)}
     <div id="mades"></div>
     <h4 class="mt">Origem</h4>
     <div id="origins"></div>
+    <h4 class="mt">Esconder receitas com</h4>
+    <form id="hideF" class="hidef" novalidate><input id="hideIn" placeholder="ex.: banana" aria-label="Ingrediente ou palavra a esconder" autocomplete="off" autocapitalize="none" enterkeyhint="done" maxlength="60"><button type="submit" class="btn ghost">Esconder</button></form>
+    <div id="hides" aria-live="polite"></div>
   </aside>
   <div class="scrim" id="scrim"></div>
 
@@ -2354,7 +2357,12 @@ $('#newBtn').onclick=()=>newDlg.showModal();
 $('#nCancel').onclick=()=>newDlg.close();
 $('#nImport').onclick=()=>{ newDlg.close(); openLinkDlg(); };
 $('#nWrite').onclick=()=>{ newDlg.close(); openEditor(null); };
-$('#menuBtn').onclick=()=>document.body.classList.toggle('drawer');
+/* No telemóvel, o menu fica fora de #app: no iOS, um painel fixo dentro de outra zona que rola pode não rolar */
+const sideMq=matchMedia('(max-width:900px)'), sideEl=$('#side'), scrimEl=$('#scrim'), sideHome=scrimEl.parentNode;
+const placeSide=()=>{ if(sideMq.matches) document.body.append(scrimEl,sideEl); else sideHome.prepend(sideEl,scrimEl); };
+placeSide(); sideMq.addEventListener('change',placeSide);
+$('#hideIn').addEventListener('focus',()=>{ if(!sideMq.matches) return; sideEl.classList.add('kb'); setTimeout(()=>$('#hideF').scrollIntoView({block:'center'}),350); });
+$('#menuBtn').onclick=()=>{ sideEl.classList.remove('kb'); if(document.body.classList.toggle('drawer')) sideEl.scrollTop=0; };
 $('#scrim').onclick=()=>document.body.classList.remove('drawer');
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&selMode&&!document.querySelector('dialog[open]')){ setSelMode(false); return; }
