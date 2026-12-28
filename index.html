@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -453,14 +453,14 @@ footer .linkbtn:hover{color:var(--hot)}
   <main>
     <section id="listView">
       <div class="listhead"><span class="count" id="count"></span><button class="btn ghost" id="selBtn">Selecionar várias</button></div>
-      <div class="selbar" id="selBar" hidden><b id="selCount">0 selecionadas</b><button class="btn ghost" id="selAll">Selecionar todas as visíveis</button><button class="btn ghost" id="selNone">Desmarcar</button><button class="btn primary" id="selEdit" disabled>Editar em bloco</button><button class="btn ghost danger" id="selDel" disabled>Excluir</button><button class="btn ghost" id="selDone">Concluir</button></div>
+      <div class="selbar" id="selBar" hidden><b id="selCount">0 selecionadas</b><button class="btn ghost" id="selAll">Selecionar todas as visíveis</button><button class="btn ghost" id="selNone">Desmarcar</button><button class="btn primary" id="selEdit" disabled>Editar em bloco</button><button class="btn ghost danger" id="selDel" disabled>Eliminar</button><button class="btn ghost" id="selDone">Concluir</button></div>
       <div class="grid" id="grid"></div>
     </section>
     <section id="detailView" class="detail" hidden></section>
   </main>
 </div>
 </div>
-<footer><span>A Minha App de Receitas, versão 4. Os dados ficam neste navegador e, se configurado, no GitHub.</span><span><span id="shareLinks" hidden><button class="linkbtn" id="devBtn">Ligar outro aparelho</button> · <span id="invWrap"><button class="linkbtn" id="invBtn">Convidar uma pessoa</button> · </span></span><button class="linkbtn" id="ghBtn">Sincronização</button> · <button class="linkbtn" id="expBtn" title="Guarda todas as receitas, com fotos, num arquivo">Exportar cópia</button> · <label class="linkbtn" title="Aceita cópias desta app, da versão anterior, arquivos no formato padrão de receitas (schema.org) e páginas de receita guardadas">Importar<input type="file" id="impFile" accept=".json,.html,.htm,application/json,text/html" hidden></label></span></footer>
+<footer><span>A Minha App de Receitas, versão 4. Os dados ficam neste navegador e, se configurado, no GitHub.</span><span><span id="shareLinks" hidden><button class="linkbtn" id="devBtn">Ligar outro aparelho</button> · <span id="invWrap"><button class="linkbtn" id="invBtn">Convidar uma pessoa</button> · </span></span><button class="linkbtn" id="ghBtn">Sincronização</button> · <button class="linkbtn" id="expBtn" title="Guarda todas as receitas, com fotos, num ficheiro">Exportar cópia</button> · <label class="linkbtn" title="Aceita cópias desta app, da versão anterior, ficheiros no formato padrão de receitas (schema.org) e páginas de receita guardadas">Importar<input type="file" id="impFile" accept=".json,.html,.htm,application/json,text/html" hidden></label></span></footer>
 </div>
 
 <datalist id="cuisineList"></datalist>
@@ -494,7 +494,7 @@ footer .linkbtn:hover{color:var(--hot)}
     <p class="ferr" id="eErr"></p>
     <div class="actions">
       <button type="button" class="btn ghost" id="eCancel">Cancelar</button>
-      <button type="submit" class="btn primary">Salvar</button>
+      <button type="submit" class="btn primary">Guardar</button>
     </div>
   </form>
 </dialog>
@@ -539,7 +539,7 @@ footer .linkbtn:hover{color:var(--hot)}
     <div class="dparts" id="dictPart" role="group" aria-label="Parte da receita"><button type="button" class="chip" data-m="título">Título</button><button type="button" class="chip" data-m="ingredientes">Ingredientes</button><button type="button" class="chip" data-m="preparação">Preparação</button></div>
     <div class="dout" id="dictOut" aria-live="off"></div>
     <details class="dhelp"><summary>Como ditar bem</summary><div id="dictHelp"></div></details>
-    <div class="actions"><button type="button" class="btn ghost" id="dictNo">Cancelar</button><button type="button" class="btn primary" id="dictOk">Rever e salvar</button></div>
+    <div class="actions"><button type="button" class="btn ghost" id="dictNo">Cancelar</button><button type="button" class="btn primary" id="dictOk">Rever e guardar</button></div>
   </div>
 </dialog>
 
@@ -551,7 +551,7 @@ footer .linkbtn:hover{color:var(--hot)}
     <div class="choices">
       <button type="button" class="choice" id="nImport"><b>Importar de site</b><span>Cole o endereço de uma receita; a app importa os dados e traduz automaticamente para português.</span></button>
       <button type="button" class="choice" id="nWrite"><b>Escrever receita</b><span>Escreva a sua própria receita, com ingredientes, preparação e fotos.</span></button>
-      <button type="button" class="choice" id="nDict"><b>Ditar receita</b><span>Dite com o microfone do teclado; a app separa os ingredientes e os passos, e você corrige antes de salvar.</span></button>
+      <button type="button" class="choice" id="nDict"><b>Ditar receita</b><span>Dite com o microfone do teclado; a app separa os ingredientes e os passos, e pode corrigir tudo antes de guardar.</span></button>
     </div>
     <div class="actions"><button type="button" class="btn ghost" id="nCancel">Cancelar</button></div>
   </div>
@@ -579,7 +579,7 @@ footer .linkbtn:hover{color:var(--hot)}
     <p class="muted" id="spIntro">Escolha as fotos da página que deseja incorporar à receita.</p>
     <div class="sprow"><button type="button" class="btn ghost" id="spSearch">Procurar fotos no site</button><span class="busy" id="spStatus"></span></div>
     <div class="spgrid" id="spGrid"></div>
-    <div class="drop" id="spDrop">Também pode colar uma foto copiada no site (Ctrl+V ou ⌘+V), arrastá-la da página do site para aqui ou tocar para escolher um arquivo.<input type="file" id="spFile" accept="image/*" multiple hidden></div>
+    <div class="drop" id="spDrop">Também pode colar uma foto copiada no site (Ctrl+V ou ⌘+V), arrastá-la da página do site para aqui ou tocar para escolher um ficheiro.<input type="file" id="spFile" accept="image/*" multiple hidden></div>
     <p class="muted small" style="margin:0">Os navegadores não permitem que a app leia a página diretamente; por isso a procura passa por um serviço intermediário público, que recebe apenas o endereço da receita.</p>
     <div class="actions"><button type="button" class="btn ghost" id="spSkip">Agora não</button><button type="button" class="btn primary" id="spOk" disabled>Incorporar fotos selecionadas</button></div>
   </div>
@@ -805,7 +805,7 @@ const NOCOURSE='Sem tipo indicado';
 const courseOf=r=>(r.course||'').trim()||NOCOURSE;
 const SORT_KEY='receitas-ordem';
 /* Ordenação: por título ou pela data em que a receita foi acrescentada */
-const byTitle=(a,b)=>(a.title||'').localeCompare(b.title||'','pt-BR');
+const byTitle=(a,b)=>(a.title||'').localeCompare(b.title||'','pt-PT');
 const SORTS={az:byTitle,new:(a,b)=>(b.created||0)-(a.created||0)||byTitle(a,b),old:(a,b)=>(a.created||0)-(b.created||0)||byTitle(a,b)};
 let sortBy='az';
 try{ const v=localStorage.getItem(SORT_KEY); if(v&&SORTS.hasOwnProperty(v)) sortBy=v; }catch(e){}
@@ -827,7 +827,7 @@ const FACETS={
   origin:r=>state.origin==='all'||(state.origin==='site')===isSite(r)
 };
 const passAll=(r,skip)=>Object.keys(FACETS).every(k=>k===skip||FACETS[k](r));
-const COURSE_SUGGEST=['Entrada','Salada','Sopa','Prato principal','Acompanhamento','Sobremesa','Bolo','Pão','Lanche','Café da manhã','Bebida','Molho'];
+const COURSE_SUGGEST=['Entrada','Salada','Sopa','Prato principal','Acompanhamento','Sobremesa','Bolo','Pão','Lanche','Pequeno-almoço','Bebida','Molho'];
 function radioGroup(sel,name,opts,base){
   const c={}; opts.forEach(([k,,test])=>{ c[k]=base.filter(test).length; });
   $(sel).innerHTML=opts.map(([k,l])=>`<label class="f${c[k]||k==='all'?'':' zero'}"><input type="radio" name="${name}" value="${k}"${state[name]===k?' checked':''}><span>${l}</span><em>${c[k]}</em></label>`).join('');
@@ -837,7 +837,7 @@ function checkGroup(sel,key,set,of,none,base){
   for(const r of recipes) if(!counts.has(of(r))) counts.set(of(r),0);
   for(const r of base) counts.set(of(r),counts.get(of(r))+1);
   for(const c of [...set]) if(!counts.has(c)) set.delete(c);
-  const names=[...counts.keys()].sort((a,b)=>a===none?1:b===none?-1:a.localeCompare(b,'pt-BR'));
+  const names=[...counts.keys()].sort((a,b)=>a===none?1:b===none?-1:a.localeCompare(b,'pt-PT'));
   $(sel).innerHTML=names.length
     ? names.map(n=>`<label class="f${counts.get(n)?'':' zero'}"><input type="checkbox" data-f="${key}" value="${esc(n)}"${set.has(n)?' checked':''}><span>${esc(n)}</span><em>${counts.get(n)}</em></label>`).join('')
     : '<p class="muted small">Nenhum ainda.</p>';
@@ -935,8 +935,8 @@ function showDetail(r,keepScroll){
   const src=r.source?`<div class="srcrow"><a class="btn primary srcbtn" href="${esc(r.source.url)}" target="_blank" rel="noopener noreferrer">Abrir receita original ↗</a><span class="srcsite">${esc(r.source.site)}</span></div>`:'';
   const body=link
     ? ''
-    : `<section><h3>Ingredientes</h3>${ing?`<p class="hint">Toque num ingrediente para marcá-lo.</p><ul class="ing">${ing}</ul>`:'<p class="muted">Sem ingredientes registrados.</p>'}</section>
-       <section><h3>Preparação</h3>${steps?`<ol class="steps">${steps}</ol>`:'<p class="muted">Sem passos registrados.</p>'}</section>`;
+    : `<section><h3>Ingredientes</h3>${ing?`<p class="hint">Toque num ingrediente para marcá-lo.</p><ul class="ing">${ing}</ul>`:'<p class="muted">Sem ingredientes registados.</p>'}</section>
+       <section><h3>Preparação</h3>${steps?`<ol class="steps">${steps}</ol>`:'<p class="muted">Sem passos registados.</p>'}</section>`;
   const el=$('#detailView');
   const stars=`<span class="stars" role="group" aria-label="Avaliação">${[1,2,3,4,5].map(i=>`<button type="button" class="star${i<=(r.rating||0)?' on':''}" data-s="${i}" aria-label="${i} ${i>1?'estrelas':'estrela'}">★</button>`).join('')}</span>`;
   const tags=`${(r.cuisine||'').trim()?`<span class="tag">${esc(r.cuisine)}</span>`:''}${r.course?`<span class="tag">${esc(r.course)}</span>`:''}${dietOf(r)==='veg'?'<span class="tag veg">Vegetariana</span>':''}`;
@@ -950,7 +950,7 @@ function showDetail(r,keepScroll){
     ${toggle}${trnote}${src}
     ${body}
     <p class="busy" id="dMsg"></p>
-    <div class="dact bottom"><button class="btn ghost" id="dEdit">Editar</button><button class="btn ghost" id="dDup">Duplicar</button>${isLink(r)?'<button class="btn ghost" id="dImp">Importar receita do site</button>':''}${canTranslate(r)?'<button class="btn ghost" id="dTr">Traduzir</button>':''}<button class="btn ghost" id="dPrint">Imprimir</button><button class="btn ghost" id="dPdf">Gerar PDF</button><button class="btn ghost danger" id="dDel">Excluir</button></div>
+    <div class="dact bottom"><button class="btn ghost" id="dEdit">Editar</button><button class="btn ghost" id="dDup">Duplicar</button>${isLink(r)?'<button class="btn ghost" id="dImp">Importar receita do site</button>':''}${canTranslate(r)?'<button class="btn ghost" id="dTr">Traduzir</button>':''}<button class="btn ghost" id="dPrint">Imprimir</button><button class="btn ghost" id="dPdf">Gerar PDF</button><button class="btn ghost danger" id="dDel">Eliminar</button></div>
     ${cookable?'<div class="cookbar"><button class="btn primary" id="dCook">Cozinhar passo a passo</button></div>':''}
   </article>`;
   $('#listView').hidden=true; el.hidden=false; setReading(true); if(!keepScroll) scroller().scrollTop=0;
@@ -1193,15 +1193,15 @@ $('#ef').addEventListener('submit',async e=>{
     photos:draft.slice(), updated:now};
   if(source) r.source=source; else delete r.source;
   if(F.diet.value==='veg') r.veg=true; else if(F.diet.value==='nonveg') r.veg=false; else delete r.veg;
-  try{ await dbPut(r); }catch(x){ err.textContent='Não foi possível salvar a receita: '+(x&&x.message||x); return; }
+  try{ await dbPut(r); }catch(x){ err.textContent='Não foi possível guardar a receita: '+(x&&x.message||x); return; }
   if(editing) (editing.photos||[]).filter(p=>!draft.includes(p)).forEach(revokePhoto);
   store(r); draft=[]; editor.close();
   const h='#r/'+encodeURIComponent(r.id);
   if(location.hash===h) route(); else location.hash=h;
 });
 async function deleteRecipe(r){
-  if(!confirm(`Excluir “${r.title}”? Esta ação não pode ser desfeita.`)) return;
-  try{ await dbDel(r.id); }catch(err){ alert('Não foi possível excluir: '+(err&&err.message||err)); return; }
+  if(!confirm(`Eliminar “${r.title}”? Esta ação não pode ser desfeita.`)) return;
+  try{ await dbDel(r.id); }catch(err){ alert('Não foi possível eliminar: '+(err&&err.message||err)); return; }
   (r.photos||[]).forEach(revokePhoto); idx.delete(r.id);
   recipes=recipes.filter(x=>x.id!==r.id); location.hash='';
 }
@@ -1243,13 +1243,13 @@ $('#selAll').onclick=()=>{ visible.forEach(r=>sel.add(r.id)); renderList(); upda
 $('#selNone').onclick=()=>{ sel.clear(); renderList(); updateSelBar(); };
 $('#selDel').onclick=async()=>{
   const ids=[...sel]; if(!ids.length) return;
-  if(!confirm(`Excluir ${ids.length} ${ids.length===1?'receita':'receitas'}? Esta ação não pode ser desfeita.`)) return;
+  if(!confirm(`Eliminar ${ids.length} ${ids.length===1?'receita':'receitas'}? Esta ação não pode ser desfeita.`)) return;
   let n=0;
   for(const id of ids){
     const r=recipes.find(x=>x.id===id); if(!r) continue;
     try{ await dbDel(id); (r.photos||[]).forEach(revokePhoto); idx.delete(id); recipes=recipes.filter(x=>x.id!==id); sel.delete(id); n++; }catch(e){}
   }
-  renderAll(); alert(`${n} ${n===1?'receita excluída':'receitas excluídas'}.`);
+  renderAll(); alert(`${n} ${n===1?'receita eliminada':'receitas eliminadas'}.`);
 };
 const bulkDlg=$('#bulkDlg');
 $('#selEdit').onclick=()=>{
@@ -1327,7 +1327,7 @@ $('#lf').addEventListener('submit',async e=>{
   const now=Date.now();
   const r={id:uid(),created:now,updated:now,time:'',servings:'',synopsis:'',ingredients:[],steps:[],photos:[],...rest,
     title,cuisine:F.cuisine.value.trim()||rest.cuisine||'',source};
-  try{ await dbPut(r); }catch(x){ err.textContent='Não foi possível salvar: '+(x&&x.message||x); return; }
+  try{ await dbPut(r); }catch(x){ err.textContent='Não foi possível guardar: '+(x&&x.message||x); return; }
   flash=warn||(fields?(r.ingredients.length||r.steps.length?(r.translated?'Receita importada do site e traduzida automaticamente.':'Receita importada do site.'):'O site não publica esta receita em formato estruturado; ela fica guardada como link.'):'Não foi possível ler o site agora; a receita ficou guardada como link. Pode usar “Importar receita do site” mais tarde.');
   store(r); linkDlg.close(); location.hash='#r/'+encodeURIComponent(r.id);
   openSitePhotos(r.id,true);
@@ -1601,7 +1601,7 @@ $('#spOk').onclick=async()=>{
 /* ---------- Receita estruturada do site e tradução ---------- */
 const CUISINES={portuguese:'Portuguesa',italian:'Italiana',french:'Francesa',spanish:'Espanhola',mexican:'Mexicana',indian:'Indiana',
   chinese:'Chinesa',japanese:'Japonesa',thai:'Tailandesa',greek:'Grega',american:'Americana',brazilian:'Brasileira',moroccan:'Marroquina',
-  'middle eastern':'Do Oriente Médio',korean:'Coreana',vietnamese:'Vietnamita',mediterranean:'Mediterrânea',lebanese:'Libanesa',turkish:'Turca',
+  'middle eastern':'Do Médio Oriente',korean:'Coreana',vietnamese:'Vietnamita',mediterranean:'Mediterrânea',lebanese:'Libanesa',turkish:'Turca',
   german:'Alemã',british:'Britânica',english:'Inglesa',irish:'Irlandesa',asian:'Asiática',african:'Africana',caribbean:'Caribenha',peruvian:'Peruana',
   argentinian:'Argentina',russian:'Russa',scandinavian:'Escandinava',european:'Europeia',international:'Internacional',fusion:'Fusão',
   vegan:'Vegana',vegetarian:'Vegetariana',francaise:'Francesa',italiana:'Italiana',italienne:'Italiana',espanola:'Espanhola',espagnole:'Espanhola',
@@ -1615,9 +1615,9 @@ const COURSES={appetizer:'Entrada',appetizers:'Entrada',starter:'Entrada',starte
   side:'Acompanhamento','side dish':'Acompanhamento','side dishes':'Acompanhamento',sides:'Acompanhamento',accompagnement:'Acompanhamento',acompanhamento:'Acompanhamento',
   dessert:'Sobremesa',desserts:'Sobremesa',sobremesa:'Sobremesa',sobremesas:'Sobremesa',postre:'Sobremesa',postres:'Sobremesa',dolce:'Sobremesa',dolci:'Sobremesa',
   cake:'Bolo',cakes:'Bolo',gateau:'Bolo',bolo:'Bolo',bolos:'Bolo',bread:'Pão',breads:'Pão',pain:'Pão',pan:'Pão',pane:'Pão',pao:'Pão',
-  snack:'Lanche',snacks:'Lanche',lanche:'Lanche',merienda:'Lanche',breakfast:'Café da manhã',brunch:'Café da manhã','petit dejeuner':'Café da manhã',desayuno:'Café da manhã',
+  snack:'Lanche',snacks:'Lanche',lanche:'Lanche',merienda:'Lanche',breakfast:'Pequeno-almoço',brunch:'Pequeno-almoço','petit dejeuner':'Pequeno-almoço',desayuno:'Pequeno-almoço',
   drink:'Bebida',drinks:'Bebida',beverage:'Bebida',beverages:'Bebida',boisson:'Bebida',boissons:'Bebida',bebida:'Bebida',bebidas:'Bebida',
-  sauce:'Molho',sauces:'Molho',molho:'Molho',molhos:'Molho',cookies:'Biscoitos',biscuits:'Biscoitos',biscoitos:'Biscoitos'};
+  sauce:'Molho',sauces:'Molho',molho:'Molho',molhos:'Molho','cafe da manha':'Pequeno-almoço','pequeno-almoco':'Pequeno-almoço','pequeno almoco':'Pequeno-almoço',cookies:'Biscoitos',biscuits:'Biscoitos',biscoitos:'Biscoitos'};
 const langOf=s=>{ const v=Array.isArray(s)?s[0]:(s&&typeof s==='object'?(s.alternateName||s.name):s); const m=String(v||'').toLowerCase().match(/^[a-z]{2,3}/); return m?m[0]:''; };
 const txt=s=>decodeEnt(String(s??'')).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
 const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
@@ -1704,7 +1704,7 @@ async function myMemory(texts,src){
     const t=String(texts[i]||'').trim(); if(!t) continue;
     const tr=[];
     for(const p of splitLen(t,450)){
-      const d=JSON.parse(await fetchBody(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(p)}&langpair=${src}|pt-BR`,'text',15000));
+      const d=JSON.parse(await fetchBody(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(p)}&langpair=${src}|pt-PT`,'text',15000));
       if(+d.responseStatus!==200) throw new Error(d.responseDetails||'MyMemory');
       tr.push(decodeEnt(d.responseData.translatedText||''));
     }
@@ -1991,7 +1991,7 @@ async function printRecipe(r,lang){
     const ing=(v.ingredients||[]).map(l=>/:\s*$/.test(l)?`<li class="sub">${e(l.replace(/:\s*$/,''))}</li>`:`<li>${e(l)}</li>`).join('');
     const steps=(v.steps||[]).map(s=>/:\s*$/.test(s)?`<li class="sub">${e(s.replace(/:\s*$/,''))}</li>`:`<li>${e(s)}</li>`).join('');
     const meta=[r.author&&`Por ${e(r.author)}`,r.time&&`Tempo: ${e(r.time)}`,v.servings&&`Porções: ${e(v.servings)}`].filter(Boolean).join(' · ');
-    const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${e(v.title)}</title><style>
+    const html=`<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><title>${e(v.title)}</title><style>
 @page{margin:16mm}body{font:11pt/1.5 Figtree,"Helvetica Neue",Helvetica,Arial,sans-serif;color:#000;background:#fff;margin:0}
 h1{font-size:22pt;line-height:1.15;margin:0 0 6pt}.c{font:8.5pt Figtree,"Helvetica Neue",Helvetica,Arial,sans-serif;text-transform:uppercase;letter-spacing:.1em;border:1px solid #000;padding:1pt 6pt;display:inline-block}
 .m,.src{font:9pt Figtree,"Helvetica Neue",Helvetica,Arial,sans-serif;margin:6pt 0;overflow-wrap:anywhere}.s{font-style:italic;margin:12pt 0}
@@ -2135,11 +2135,11 @@ $('#impFile').addEventListener('change',async e=>{
     doc.querySelectorAll('script[type="application/ld+json"]').forEach(sc=>{ try{ collectRecipes(JSON.parse(sc.textContent),list); }catch(e){} });
     const canon=doc.querySelector('link[rel=canonical]'); if(canon) list.forEach(x=>{ if(!x.url) x.url=canon.getAttribute('href'); });
   }else{
-    let data; try{ data=JSON.parse(text); }catch(err){ alert('O arquivo não é uma cópia válida.'); return; }
+    let data; try{ data=JSON.parse(text); }catch(err){ alert('O ficheiro não é uma cópia válida.'); return; }
     list=Array.isArray(data)?data:data&&(data.recipes||data.receitas);
     if(!Array.isArray(list)) list=collectRecipes(data);
   }
-  if(!list||!list.length){ alert('O arquivo não contém receitas reconhecíveis.'); return; }
+  if(!list||!list.length){ alert('O ficheiro não contém receitas reconhecíveis.'); return; }
   if(!confirm(`Importar ${list.length} ${list.length===1?'receita':'receitas'}? As que já existirem (mesmo identificador) serão substituídas; as demais permanecem.`)) return;
   const n=await importList(list);
   route(); alert(`${n} ${n===1?'receita importada':'receitas importadas'}.`);
@@ -2558,17 +2558,17 @@ function syncView(v,arg){
       (c?choice('now','Sincronizar agora','Envia e recebe as alterações deste caderno.'):choice('paste','Colar um convite','Recebeu um convite? Liga este aparelho ao seu caderno.'))+'</div>'+
       (RO?'':'<p><button type="button" class="linkbtn" data-v="manual">Configuração manual</button></p>')+actions(bClose);
   }else if(v==='start'){
-    h=`<h2>A Minha App de Receitas</h2><p>Se recebeu um convite, cole-o aqui para ligar o app ao seu caderno.</p>`+pasteBox()+actions('<button type="button" class="btn ghost" data-v="close">Começar sem convite</button>','<button type="button" class="btn primary" data-v="read">Continuar</button>');
+    h=`<h2>A Minha App de Receitas</h2><p>Se recebeu um convite, cole-o aqui para ligar a app ao seu caderno.</p>`+pasteBox()+actions('<button type="button" class="btn ghost" data-v="close">Começar sem convite</button>','<button type="button" class="btn primary" data-v="read">Continuar</button>');
   }else if(v==='paste'){
     h=`<h2>Colar um convite</h2><p>Copie a mensagem ou o link que recebeu e cole-o aqui.</p>`+pasteBox()+actions(bBack,'<button type="button" class="btn primary" data-v="read">Continuar</button>');
   }else if(v==='ios'){
-    h=`<h2>Instalar no iPhone</h2><ol class="how"><li><b>1.</b> Copie o convite.<br><button type="button" class="btn primary" data-v="copyinv">Copiar convite</button></li><li><b>2.</b> No Safari, toque em Partilhar e em “Adicionar à tela de início”.</li><li><b>3.</b> Abra o app pelo novo ícone e cole ali o convite.</li></ol><p class="muted">Se o convite abriu dentro de outro app, abra-o primeiro no Safari.</p><p><button type="button" class="linkbtn" data-v="accept">Usar só no navegador</button></p>`+actions(bClose);
+    h=`<h2>Instalar no iPhone</h2><ol class="how"><li><b>1.</b> Copie o convite.<br><button type="button" class="btn primary" data-v="copyinv">Copiar convite</button></li><li><b>2.</b> No Safari, toque em Partilhar e em “Adicionar ao ecrã principal”.</li><li><b>3.</b> Abra a app pelo novo ícone e cole ali o convite.</li></ol><p class="muted">Se o convite abriu dentro de outra app, abra-o primeiro no Safari.</p><p><button type="button" class="linkbtn" data-v="accept">Usar só no navegador</button></p>`+actions(bClose);
   }else if(v==='accept'){
     const own=!RO&&c, n=recipes.filter(r=>r.updated).length;
     if(own&&c.repo!==invite.repo) h=`<h2>Este aparelho já tem um caderno</h2><p>Para não misturar receitas, um aparelho só pode usar um caderno. Abra o convite no aparelho da pessoa convidada.</p>`+actions(bClose);
-    else h=`<h2>${own?'Renovar a ligação':`Caderno${invite.name?' de '+esc(invite.name):''}`}</h2><p>${own?'Este aparelho já usa este caderno. O convite atualiza a chave de acesso.':'As receitas deste caderno ficam sincronizadas entre os seus aparelhos.'}</p><p><b>Quem administra o app pode ver todas as receitas deste caderno.</b> As outras pessoas convidadas não.</p>${!own&&n?`<p>${n===1?'A receita que já está':`As ${n} receitas que já estão`} neste aparelho também ${n===1?'passa':'passam'} para o caderno.</p>`:''}<p class="ferr" id="syncErr"></p>`+actions('<button type="button" class="btn ghost" data-v="close">Agora não</button>','<button type="button" class="btn primary" data-v="doaccept">Aceitar</button>');
+    else h=`<h2>${own?'Renovar a ligação':`Caderno${invite.name?' de '+esc(invite.name):''}`}</h2><p>${own?'Este aparelho já usa este caderno. O convite atualiza a chave de acesso.':'As receitas deste caderno ficam sincronizadas entre os seus aparelhos.'}</p><p><b>Quem administra a app pode ver todas as receitas deste caderno.</b> As outras pessoas convidadas não.</p>${!own&&n?`<p>${n===1?'A receita que já está':`As ${n} receitas que já estão`} neste aparelho também ${n===1?'passa':'passam'} para o caderno.</p>`:''}<p class="ferr" id="syncErr"></p>`+actions('<button type="button" class="btn ghost" data-v="close">Agora não</button>','<button type="button" class="btn primary" data-v="doaccept">Aceitar</button>');
   }else if(v==='done'){
-    h=`<h2>Tudo pronto</h2><p>O caderno está ligado. As receitas sincronizam-se sozinhas; a nuvem mostra “✓” quando está tudo guardado.</p>${standalone()?'':installEv?'<p>Instale o app para o abrir a partir do ecrã principal.</p>':'<p>Para instalar o app, abra o menu do navegador e escolha “Instalar” ou “Adicionar ao ecrã principal”.</p>'}`+actions(bClose,!standalone()&&installEv?'<button type="button" class="btn primary" data-v="install">Instalar</button>':'');
+    h=`<h2>Tudo pronto</h2><p>O caderno está ligado. As receitas sincronizam-se sozinhas; a nuvem mostra “✓” quando está tudo guardado.</p>${standalone()?'':installEv?'<p>Instale a app para a abrir a partir do ecrã principal.</p>':'<p>Para instalar a app, abra o menu do navegador e escolha “Instalar” ou “Adicionar ao ecrã principal”.</p>'}`+actions(bClose,!standalone()&&installEv?'<button type="button" class="btn primary" data-v="install">Instalar</button>':'');
   }else if(v==='device'){
     h=`<h2>Ligar outro aparelho</h2><p>Abra este link no outro aparelho.</p><p><b>Quem tiver o link pode ver, alterar e apagar as receitas deste caderno.</b> Use-o só nos seus aparelhos ou com quem partilha este caderno.</p>`+shareBox(inviteLink({name:c.name||'',repo:c.repo,token:c.token}))+actions(bClose);
   }else if(v==='new'){
@@ -2582,7 +2582,7 @@ function syncView(v,arg){
 }
 const pasteBox=()=>'<textarea id="invTxt" rows="4" aria-label="Convite" placeholder="https://…#convite=…"></textarea><p class="ferr" id="syncErr"></p>';
 const shareBox=t=>`<textarea id="shTxt" rows="6" readonly aria-label="Texto do convite">${esc(t)}</textarea><div class="srow"><button type="button" class="btn primary" data-v="copy">Copiar</button>${navigator.share?'<button type="button" class="btn ghost" data-v="share">Enviar…</button>':''}</div>`;
-const inviteText=o=>`Olá, ${o.name}! Preparei-lhe um caderno em A Minha App de Receitas. Só você e eu podemos abri-lo: você, para guardar as suas receitas; eu, para as consultar.\n\nAbra este link no telefone e siga os passos:\n${inviteLink(o)}\n\nO convite é pessoal; por favor, não o reencaminhe.`;
+const inviteText=o=>`Olá, ${o.name}! Preparei-lhe um caderno em A Minha App de Receitas. Só nós dois podemos abri-lo: é aí que guarda as suas receitas, e eu posso consultá-las.\n\nAbra este link no telefone e siga os passos:\n${inviteLink(o)}\n\nO convite é pessoal; por favor, não o reencaminhe.`;
 const nvRepo=()=>{ const n=norm($('#nvName').value).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40), c=ghCfg(); return n&&c?c.repo.split('/')[0]+'/receitas-'+n:''; };
 function nvSteps(){
   const full=nvRepo(), box=$('#nvSteps'); if(!full){ box.innerHTML='<p class="muted">Escreva o nome para ver os passos seguintes.</p>'; return; }
