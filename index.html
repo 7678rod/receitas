@@ -952,8 +952,8 @@ function renderHides(){
   const n=recipes.filter(isHidden).length; if(!n) peek=false;
   $('#hides').innerHTML=hideWords.map((w,i)=>`<div class="hword"><span>${esc(w)}</span><em>${recipes.filter(r=>hasWord(r,w)).length}</em><button type="button" data-unhide="${i}" aria-label="Voltar a mostrar receitas com ${esc(w)}">×</button></div>`).join('')
     +(n?`<button type="button" class="linkbtn" data-peek>${peek?'Voltar às outras receitas':n===1?'Ver a receita escondida':`Ver as ${n} receitas escondidas`}</button>`:'')
-    +`<p>${hideShared()?`Sincronizadas nos aparelhos «${esc(hideSync.name)}»`:'Só neste aparelho'}; as receitas não são apagadas. No telemóvel, também pode deslizar um cartão para o lado.</p>`
-    +(RO?'':`<button type="button" class="linkbtn" data-hsync>${hideShared()?'Mudar o nome deste aparelho':'Sincronizar as escondidas'}</button>`);
+    +`<p>${hideShared()?'Sincronizadas entre os aparelhos com o mesmo nome':'Só neste aparelho'}; as receitas não são apagadas. No telemóvel, também pode deslizar um cartão para o lado.</p>`
+    +(RO?'':`<button type="button" class="linkbtn" data-hsync>${hideShared()?`Nome deste aparelho: <b>${esc(hideSync.name)}</b>`:'Sincronizar as escondidas'}</button>`);
 }
 function setHides(list){
   hideWords=list; peek=false; recipes.forEach(r=>{ if(isHidden(r)) sel.delete(r.id); });
