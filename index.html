@@ -2858,6 +2858,10 @@ function syncView(v,arg){
       +`<label>${L.length||hideSync?'Outro nome':'Nome'}<input id="hName" autocomplete="off" maxlength="40" enterkeyhint="done" placeholder="ex.: Mãe"></label><p class="ferr" id="syncErr"></p>`
       +(hideSync?'<p><button type="button" class="linkbtn" data-v="hstop">Deixar de sincronizar neste aparelho</button></p>':'')
       +actions(bClose,'<button type="button" class="btn primary" data-v="hname">Guardar</button>');
+  }else if(v==='manual'){
+    h=`<h2>Configuração manual</h2><label>Caderno<small>utilizador/nome no GitHub</small><input id="mcRepo" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(c?c.repo:'7678rod/receitas-dados')}"></label>
+      <label>Chave de acesso<small>${c?'deixe em branco para manter a que já está neste aparelho':'começa por “github_pat_”'}</small><input id="mcTok" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="github_pat_…"></label><p class="ferr" id="syncErr" role="alert"></p>`
+      +(c?'<p><button type="button" class="linkbtn" data-v="mcoff">Desligar a sincronização neste aparelho</button></p>':'')+actions(bBack,'<button type="button" class="btn primary" data-v="mcsave">Verificar e ligar</button>');
   }else if(v==='start'){
     h=`<h2>A Minha App de Receitas</h2><p>Se recebeu um convite, cole-o aqui para ligar a app ao seu caderno.</p>`+pasteBox()+actions('<button type="button" class="btn ghost" data-v="close">Começar sem convite</button>','<button type="button" class="btn primary" data-v="read">Continuar</button>');
   }else if(v==='paste'){
@@ -2943,17 +2947,32 @@ syncIn.onclick=async e=>{
     localStorage.setItem(OTHERS_KEY,JSON.stringify(others().filter(x=>x.repo!==o.repo))); try{ indexedDB.deleteDatabase(viewDB(o.repo)); }catch(x){} cadUI(); syncView('new'); }
   else if(v==='hname'){ const n=(b.dataset.n||$('#hName').value).trim().replace(/\s+/g,' '); if(!nameKey(n)){ bad('Escreva um nome.'); return; } hideJoin(n); syncDlg.close(); ghSync(true); }
   else if(v==='hstop'){ hideSync=null; hideStore(); syncDlg.close(); renderAll(); toast('As escondidas ficam agora só neste aparelho'); }
-  else if(v==='manual') manualCfg();
+  else if(v==='mcsave'){ const t=b.textContent; b.disabled=true; b.textContent='A verificar…'; bad('');
+    try{ if(await saveManual()){ syncDlg.close(); toast('Ligado. A receber as receitas…'); ghSync(true); return; } }catch(x){ bad(x.message); } b.disabled=false; b.textContent=t; }
+  else if(v==='mcoff'){ if(!confirm('Desligar a sincronização neste aparelho? As receitas ficam aqui.')) return; localStorage.removeItem(GH_KEY); ghSay('Sincronização','off'); cadUI(); renderAll(); syncDlg.close(); }
   else syncView(v);
 };
-syncIn.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id==='hName'){ e.preventDefault(); syncIn.querySelector('.actions [data-v="hname"]').click(); } });
-function manualCfg(){
-  const c=ghCfg(), repo=prompt('Repositório privado dos dados (utilizador/nome):',c?c.repo:'7678rod/receitas-dados'); if(repo===null) return;
-  if(!repo.trim()){ if(c&&!confirm('Desligar a sincronização neste aparelho? As receitas ficam aqui.')) return; localStorage.removeItem(GH_KEY); ghSay('Sincronização','off'); cadUI(); syncDlg.close(); return; }
-  if(c&&ghClean(repo)!==c.repo&&!confirm('Atenção: as receitas deste aparelho vão juntar-se às do outro caderno. Continuar?')) return;
-  const token=prompt('Chave de acesso do GitHub:',c?c.token:''); if(!token) return;
-  localStorage.setItem(GH_KEY,JSON.stringify({...(c&&ghClean(repo)===c.repo?c:{}),repo:ghClean(repo),token:ghClean(token)}));
-  syncDlg.close(); ghSync(true);
+syncIn.addEventListener('keydown',e=>{ if(e.key==='Enter'&&/^mc/.test(e.target.id)){ e.preventDefault(); syncIn.querySelector('[data-v="mcsave"]').click(); }
+  if(e.key==='Enter'&&e.target.id==='hName'){ e.preventDefault(); syncIn.querySelector('.actions [data-v="hname"]').click(); } });
+/* Configuração manual: aceita o caderno e a chave em várias formas e verifica-os antes de ligar */
+const cfgRepo=t=>{ t=String(t||'').replace(/[\u200B\uFEFF]/g,'').trim().replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i,'').replace(/[?#].*$/,'').replace(/\s+/g,'').replace(/^\/+|\/+$/g,'');
+  t=t.split('/').slice(0,2).join('/').replace(/\.git$/i,''); if(t&&!t.includes('/')) t='7678rod/'+t; return /^[\w-]+\/[\w.-]+$/.test(t)?t:''; };
+function cfgToken(t,repo){ const x=String(t||'').replace(/[\s\u200B\uFEFF]+/g,''), m=/(github_pat_\w{20,}|gh[pousr]_\w{20,})/.exec(x); if(m) return m[1];
+  const i=readInvite(t); return i&&i.repo.toLowerCase()===repo.toLowerCase()?i.token:''; }
+async function saveManual(){
+  const err=t=>{ throw new Error(t); }, c=ghCfg(), repo=cfgRepo($('#mcRepo').value), raw=$('#mcTok').value.trim();
+  if(!repo) err('O nome do caderno deve ter esta forma: 7678rod/receitas-dados.');
+  const same=!!c&&c.repo.toLowerCase()===repo.toLowerCase(), token=raw?cfgToken(raw,repo):same?c.token:'';
+  if(!token) err(raw?'Isto não parece uma chave do GitHub: ela começa por “github_pat_”. A password da conta não serve.':'Cole a chave.');
+  const cfg={repo,token}, short=repo.split('/')[1];
+  try{ await ghApi(cfg,''); }
+  catch(e){ err(navigator.onLine===false?'Este aparelho está sem internet.':e.status===401?'O GitHub não reconhece esta chave: está incompleta, expirou ou foi apagada. (Erro 401)':e.status===404?`A chave é válida, mas não abre ${repo}. Ou o nome está errado, ou este caderno não está marcado na chave, em “Repository access”. (Erro 404)`:e.status===403||e.status===429?`O GitHub recusou o acesso ou atingiu o limite de pedidos. Tente de novo mais tarde. (Erro ${e.status})`:e.status?`O GitHub respondeu com um erro. Tente de novo. (Erro ${e.status})`:'Não foi possível falar com o GitHub. Verifique a internet e os bloqueadores de conteúdo.'); }
+  try{ await ghPost(cfg,'/git/blobs',{content:'',encoding:'utf-8'}); }
+  catch(e){ if(e.status===403||e.status===404) err(`A chave abre ${short}, mas não deixa gravar. Se for a chave “receitas-leitura”, use a outra; se não, escolha “Contents: Read and write” no GitHub. (Erro ${e.status})`); if(e.status!==409) err(`Não foi possível confirmar a chave. Tente de novo.${e.status?` (Erro ${e.status})`:''}`); }
+  if(!db) err('Este navegador não deixa guardar as receitas. Saia da navegação privada e tente de novo.');
+  if(c&&!same&&!confirm('Atenção: as receitas deste aparelho vão juntar-se às do outro caderno. Continuar?')) return false;
+  const n={...(same?c:{}),repo,token}; if(short==='receitas-dados') delete n.invited; /* a chave do caderno base é a de quem administra */
+  localStorage.setItem(GH_KEY,JSON.stringify(n)); cadUI(); renderAll(); return true;
 }
 $('#ghBtn').onclick=()=>syncView('home');
 $('#cloud').onclick=()=>{ if(!ghCfg()) syncView('home'); else if(ghBusy) toast($('#ghBtn').textContent); else ghSync(true); };
