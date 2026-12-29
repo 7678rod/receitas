@@ -576,7 +576,7 @@ footer .linkbtn:hover{color:var(--hot)}
   <div class="dform">
     <h2>Nova receita</h2>
     <div class="choices">
-      <button type="button" class="choice" id="nImport"><b>Importar de site</b><span>Cole o endereço de uma receita; a app importa os dados e traduz automaticamente para português.</span></button>
+      <button type="button" class="choice" id="nImport"><b>Importar de site ou do YouTube</b><span>Cole o endereço de uma receita; a app importa os dados e traduz automaticamente para português.</span></button>
       <button type="button" class="choice" id="nWrite"><b>Escrever receita</b><span>Escreva a sua própria receita, com ingredientes, preparação e fotos.</span></button>
       <button type="button" class="choice" id="nDict"><b>Ditar receita</b><span>Dite com o microfone do teclado; a app separa os ingredientes e os passos, e pode corrigir tudo antes de guardar.</span></button>
     </div>
@@ -586,11 +586,13 @@ footer .linkbtn:hover{color:var(--hot)}
 
 <dialog id="linkDlg" class="narrow">
   <form id="lf" class="dform" novalidate>
-    <h2>Importar de site</h2>
-    <p class="muted">Cole o endereço de uma receita publicada num site. Quando o site publica a receita em formato estruturado, a app importa título, autor, ingredientes e preparação, na língua original e com tradução automática para português.</p>
+    <h2>Importar de site ou do YouTube</h2>
+    <p class="muted">Cole o endereço da receita. A app importa título, autor, ingredientes e preparação, e traduz para português. Nos vídeos do YouTube, lê a receita que estiver escrita na descrição.</p>
     <label>Endereço (URL)<input name="url" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
     <label>Título <small>preenchido automaticamente a partir do site; pode alterá-lo</small><input name="title" placeholder="ex.: Bolo de laranja da Ana"></label>
     <p class="busy" id="lStatus"></p>
+    <p class="ferr" id="lDescMsg"></p>
+    <label id="lDescL" hidden>Descrição do vídeo <small>no YouTube, abra a descrição, copie o texto da receita e cole-o aqui; se deixar em branco, guarda-se só o link</small><textarea name="desc" rows="6"></textarea></label>
     <label>Tipo de culinária <small>se ficar em branco, usa-se a indicada pelo site</small><input name="cuisine" list="cuisineList" placeholder="ex.: Portuguesa"></label>
     <p class="ferr" id="lErr"></p>
     <div class="actions">
@@ -854,7 +856,13 @@ function parseUrl(v){
   if(!/^[a-z][a-z0-9+.-]*:/i.test(v)) v='https://'+v;
   const u=new URL(v);
   if(!/^https?:$/.test(u.protocol)||!u.hostname.includes('.')) throw new Error('url');
+  const y=ytId(u); if(y) return {site:'youtube.com',url:'https://www.youtube.com/watch?v='+y};
   return {site:u.hostname.replace(/^www\./,''),url:u.href};
+}
+function ytId(x){
+  try{ const u=x instanceof URL?x:new URL(x), h=u.hostname.replace(/^(www|m|music)\./,'');
+    const v=h==='youtu.be'?u.pathname.slice(1).split('/')[0]:h==='youtube.com'||h==='youtube-nocookie.com'?u.searchParams.get('v')||(/^\/(?:shorts|live|embed)\/([^/]+)/.exec(u.pathname)||[])[1]:'';
+    return /^[\w-]{11}$/.test(v||'')?v:''; }catch(e){ return ''; }
 }
 function safeSource(s){ try{ return s&&s.url?parseUrl(s.url):null; }catch(e){ return null; } }
 
@@ -1423,9 +1431,11 @@ $('#bf').addEventListener('submit',async e=>{
 
 /* ---------- Guardar link ---------- */
 const linkDlg=$('#linkDlg');
+let lfAsked=''; /* vídeo para o qual já se pediu a descrição */
 let lfDirty=false, lfTimer=null, lfReq=0, lfPending=null, lfSaving=false;
 const openLinkDlg=()=>{
   $('#lf').reset(); $('#lErr').textContent=''; $('#lStatus').textContent='';
+  $('#lDescL').hidden=true; $('#lDescMsg').textContent=''; lfAsked='';
   lfDirty=false; lfPending=null; lfReq++; linkDlg.showModal(); $('#lf').elements.url.focus();
 };
 $('#lCancel').onclick=()=>{ lfReq++; linkDlg.close(); };
@@ -1437,10 +1447,12 @@ function lookupTitle(){
   try{ src=parseUrl(F.url.value); }catch(e){}
   if(!src){ $('#lStatus').textContent=''; return null; }
   if(lfPending&&lfPending.url===src.url) return lfPending.p;
+  const yv=ytId(src.url); if(lfAsked!==src.url){ $('#lDescL').hidden=true; $('#lDescMsg').textContent=''; F.desc.value=''; }
   const my=++lfReq; $('#lStatus').textContent='Obtendo o título no site…';
-  const p=getPage(src.url).then(html=>{
+  if(yv) ytDesc(yv).catch(()=>{}); /* começa já a ler, para poupar tempo */
+  const p=(yv?ytInfo(yv):getPage(src.url)).then(html=>{
     if(my!==lfReq) return;
-    const t=pageTitle(html,src);
+    const t=yv?html.title:pageTitle(html,src);
     if(t&&!lfDirty) F.title.value=t;
     $('#lStatus').textContent=t?'Título obtido do site; pode alterá-lo.':'O site não indica o título; escreva-o.';
   }).catch(()=>{ if(my===lfReq) $('#lStatus').textContent='Não foi possível ler o site; escreva o título.'; });
@@ -1448,57 +1460,66 @@ function lookupTitle(){
 }
 $('#lf').addEventListener('submit',async e=>{
   e.preventDefault(); if(lfSaving) return;
-  const F=e.target.elements, err=$('#lErr'); err.textContent='';
+  const F=e.target.elements, err=$('#lErr'); err.textContent=''; $('#lDescMsg').textContent='';
   let source=null;
   try{ source=parseUrl(F.url.value); }catch(x){}
   if(!source){ err.textContent='Indique um endereço válido (ex.: https://site.com/receita).'; F.url.focus(); return; }
   const sb=e.target.querySelector('button[type=submit]'), st=$('#lStatus');
   lfSaving=true; sb.disabled=true; lfReq++;
   let fields=null;
-  try{ fields=await withTimeout(buildFromSite(source,lfDirty?F.title.value.trim():'',m=>{ st.textContent=m; }),120000); }
+  try{ fields=await withTimeout(buildFromSite(source,lfDirty?F.title.value.trim():'',m=>{ st.textContent=m; },F.desc.value.trim()),120000); }
   catch(x){ fields=null; }
   finally{ lfSaving=false; sb.disabled=false; }
   if(!linkDlg.open) return;
   const title=(lfDirty&&F.title.value.trim())||(fields&&fields.title)||F.title.value.trim();
   if(!title){ st.textContent=''; err.textContent='Não foi possível obter o título; escreva-o.'; F.title.focus(); return; }
-  const {warn,...rest}=fields||{};
+  const yt=!!ytId(source.url), found=!!fields&&(fields.ingredients.length>0||fields.steps.length>0);
+  if(yt&&!found&&(lfAsked!==source.url||F.desc.value.trim())){
+    lfAsked=source.url; $('#lDescL').hidden=false; st.textContent='';
+    $('#lDescMsg').textContent=F.desc.value.trim()?'Não encontrei ingredientes neste texto. Confirme que o copiou todo ou apague-o para guardar só o link.':fields&&fields.yt==='vazia'?'Este vídeo não parece trazer a receita na descrição. Se ela estiver noutro sítio, por exemplo num comentário, cole-a abaixo.':'O YouTube não deixou ler a descrição deste vídeo. Cole-a abaixo.';
+    F.desc.focus(); return;
+  }
+  const {warn,yt:_y,...rest}=fields||{};
   const now=Date.now();
   const r={id:uid(),created:now,updated:now,time:'',servings:'',synopsis:'',ingredients:[],steps:[],photos:[],...rest,
     title,cuisine:F.cuisine.value.trim()||rest.cuisine||'',source};
   try{ await dbPut(r); }catch(x){ err.textContent='Não foi possível guardar: '+(x&&x.message||x); return; }
-  flash=warn||(fields?(r.ingredients.length||r.steps.length?(r.translated?'Receita importada do site e traduzida automaticamente.':'Receita importada do site.'):'O site não publica esta receita em formato estruturado; ela fica guardada como link.'):'Não foi possível ler o site agora; a receita ficou guardada como link. Pode usar “Importar receita do site” mais tarde.');
+  flash=warn||(fields?(r.ingredients.length||r.steps.length?(r.translated?yt?'Receita importada do vídeo e traduzida automaticamente. Reveja as quantidades.':'Receita importada do site e traduzida automaticamente.':yt?'Receita importada do vídeo. Reveja-a.':'Receita importada do site.'):yt?'O vídeo ficou guardado como link.':'O site não publica esta receita em formato estruturado; ela fica guardada como link.'):'Não foi possível ler o site agora; a receita ficou guardada como link. Pode usar “Importar receita do site” mais tarde.');
+  if(yt&&found&&!warn&&!r.steps.length) flash='Importei os ingredientes; o vídeo não traz a preparação escrita.';
   store(r); linkDlg.close(); location.hash='#r/'+encodeURIComponent(r.id);
   openSitePhotos(r.id,true);
 });
 
 /* ---------- Fotos do site ---------- */
 /* A página é lida diretamente quando o site o permite; caso contrário, por serviços intermediários públicos */
+const READER=u=>'https://r.jina.ai/'+u; /* devolve a página completa, com permissão de leitura */
 const PROXIES=[
+  READER,
   u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
-  u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u),
-  u=>'https://corsproxy.io/?url='+encodeURIComponent(u)
+  u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u)
 ];
 let proxyFirst=-1; /* serviço que funcionou da última vez: é tentado primeiro */
 /* Lê o corpo inteiro dentro do limite de tempo (o download nunca fica pendurado) */
-async function fetchBody(u,kind,ms,outer){
+async function fetchBody(u,kind,ms,outer,headers){
   const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),ms);
   const onAbort=()=>ctl.abort();
   if(outer){ if(outer.aborted) ctl.abort(); else outer.addEventListener('abort',onAbort,{once:true}); }
   try{
-    const r=await fetch(u,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+    const r=await fetch(u,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer',...(headers?{headers}:{})});
     if(!r.ok) throw new Error('HTTP '+r.status);
     return kind==='text'?await r.text():await r.blob();
   }finally{ clearTimeout(tm); if(outer) outer.removeEventListener('abort',onAbort); }
 }
 async function fetchAny(u,kind,outer,minLen=300){
   const order=PROXIES.map((p,i)=>i);
-  if(proxyFirst>=0){ order.splice(order.indexOf(proxyFirst),1); order.unshift(proxyFirst); }
-  const tries=[{u,i:-1},...order.map(i=>({u:PROXIES[i](u),i}))];
+  if(proxyFirst>=0&&kind==='text'){ order.splice(order.indexOf(proxyFirst),1); order.unshift(proxyFirst); }
+  /* O leitor só serve para páginas, e não para fotos nem para respostas da tradução */
+  const tries=[{u,i:-1},...order.filter(i=>PROXIES[i]!==READER||(kind==='text'&&minLen>=300)).map(i=>({u:PROXIES[i](u),i}))];
   let last=null;
   for(const t of tries){
     if(outer&&outer.aborted) throw new Error('cancelado');
     try{
-      const b=await fetchBody(t.u,kind,15000,outer);
+      const rd=t.i>=0&&PROXIES[t.i]===READER, b=await fetchBody(t.u,kind,rd?45000:15000,outer,rd?{'X-Return-Format':'html'}:null);
       if(kind==='text'){ if(b.length<minLen) throw new Error('vazio'); }
       else if(b.size<1000||/^text\//i.test(b.type)) throw new Error('não é imagem');
       if(t.i>=0) proxyFirst=t.i;
@@ -1645,7 +1666,7 @@ async function searchSite(){
   me.busy=true; btn.disabled=true; updateOk();
   st.textContent='Procurando fotos na página…';
   try{
-    const found=findImages(await getPage(r.source.url),r.source.url);
+    const yv=ytId(r.source.url), found=yv?[{url:`https://i.ytimg.com/vi/${yv}/maxresdefault.jpg`,pri:0},{url:`https://i.ytimg.com/vi/${yv}/hqdefault.jpg`,pri:1}]:findImages(await getPage(r.source.url),r.source.url);
     if(sp!==me) return;
     found.forEach((f,i)=>addCand({url:f.url,on:i===0&&f.pri===0}));
     renderCands();
@@ -1808,9 +1829,99 @@ function extractRecipe(html,src){
   return d;
 }
 
+/* ---------- YouTube ----------
+   Título e autor vêm do próprio YouTube; a descrição, do leitor de páginas. A receita é separada do resto do texto. */
+const ytCache=new Map();
+function ytInfo(v){
+  if(!ytCache.has(v)){ const p=(async()=>{ const d=JSON.parse(await fetchBody('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+v),'text',12000));
+    return {title:ytTitle(d.title),author:txt(d.author_name)}; })(); ytCache.set(v,p); p.catch(()=>ytCache.delete(v)); }
+  return ytCache.get(v);
+}
+const ytDescs=new Map();
+function ytDesc(v){
+  if(!ytDescs.has(v)){ const p=fetchBody(READER('https://www.youtube.com/watch?v='+v),'text',45000,null,{'X-Return-Format':'html'}).then(b=>{
+      for(const k of ['"attributedDescription":{"content":"','"attributedDescriptionBodyText":{"content":"','"shortDescription":"']){
+        let i=b.indexOf(k); if(i<0) continue; i+=k.length; let j=i; while(j<b.length&&b[j]!=='"') j+=b[j]==='\\'?2:1;
+        try{ return JSON.parse('"'+b.slice(i,j)+'"'); }catch(e){}
+      }
+      throw new Error('sem descrição');
+    }); ytDescs.set(v,p); p.catch(()=>ytDescs.delete(v)); }
+  return ytDescs.get(v);
+}
+const EMO=/[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u{FE0F}\u{20E3}\u{200D}\u{200B}\u{FEFF}]/gu;
+const shout=t=>{ const l=t.replace(/[^\p{L}]/gu,''); return l.length>3&&l===l.toUpperCase(); };
+const calm=t=>{ const x=t.toLowerCase(); return x.replace(/\p{L}/u,c=>c.toUpperCase()); };
+function ytTitle(t){ t=txt(t).replace(EMO,'').replace(/#[\p{L}\d_]+/gu,'').replace(/\s+/g,' ').replace(/^[\s|:–-]+|[\s|:–-]+$/g,''); return shout(t)?calm(t):t; }
+const Y_ING=/^(?:(?:lista de|os|the|the main) )?(?:ingredientes?|ingredients?|ingredienti|zutaten)(?![a-z])/;
+const Y_STEP=/^(?:modo de (?:preparo|preparacao|preparar|fazer)|modo preparo|preparacao|preparo|como (?:fazer|preparar)|passo a passo|directions?|methods?|instructions?|steps?|preparation|how to make(?: it)?|elaboracion|preparacion|instrucciones|procedimento|procedimiento|preparazione|etapes|zubereitung)(?![a-z])/;
+const Y_STOP=/https?:|www\.|^#|^(?:\d{1,2}:)?\d{1,2}:\d{2}\b|^(?:subscri|inscreva|subscrev|suscr|abonn|follow |siga |segue|sigam|gostou|se gostou|if you (?:enjoy|like|love|want)|thanks|thank you|obrigad|partilh|compartilh|comente|deixe (?:o|seu|um)|share |instagram|facebook|tiktok|pinterest|twitter|newsletter|music|musica|timestamps?|chapters?|capitulos|you are watching|your signed|stay in the loop|get (?:my|your|the)|shop |merch|affiliate|links?\b|equipment|products?\b|contact|contacto|contato|business|nutrition|informacao nutricional|find your|watch |more recipes|mais receitas|outras receitas|sobre o canal|about )/;
+const Y_QTY=/^(?:\d|[½¼¾⅓⅔⅛]|um |uma |dois |duas |a pinch|pinch |pitada )/i;
+function ytParse(text){
+  const L=String(text||'').normalize('NFC').split(/\r?\n/).map(raw=>{
+    let t=raw.replace(/\(\s{2,}•[^)]*\)?/g,'').trim(); const note=/^\*(?=\p{L})/u.test(t)&&!/^\*[^*]+\*/.test(t);
+    const key=/^\d+\uFE0F?\u20E3/.test(t); if(key) t=t.replace(/^(?:\d\uFE0F?\u20E3)+/,'');
+    t=t.replace(EMO,'').replace(/^[\s•·●▪◦►▶➤→✔✓★☆*\-–—]+/,'').replace(/\*+/g,'').replace(/\s+/g,' ').trim();
+    const n=/^(?:(?:passo|step)\s*\d+\s*[-–:.)]?|\d+\s*(?:[.)]|[ºª°]\.?|[-–]))\s*(?=[^\d\s])/i.exec(t), bare=n?t.slice(n[0].length):t;
+    return {t,bare,num:!!n||key,key,note,raw:raw.trim()};
+  });
+  const head=x=>{ if(/^\d/.test(x.bare)) return null; const k=norm(x.bare).replace(/^[^a-z]+/,''), r=Y_ING.test(k)?'i':Y_STEP.test(k)?'s':''; if(!r) return null;
+    const c=x.bare.indexOf(':'), after=c>=0?x.bare.slice(c+1).trim():'', name=c>=0?x.bare.slice(0,c):x.bare;
+    if(name.length>60||(c<0&&name.split(' ').length>(r==='i'?7:5))||/[.!?]$/.test(name)) return null;
+    const sub=/(?:\b(?:para|d[aoe]s?|for|pour|per) )(.+)$/i.exec(name.replace(/^[^(]*?(?:ingredientes?|ingredients?)/i,'').replace(/\(.*?\)/g,'').trim());
+    return {k:r,after,name,sub:r==='i'&&sub?cap('para '+sub[1].replace(/^(?:the|la|le) /i,'')):''}; };
+  const ing=[], st=[]; let servings='', time='', mode='', num=false, blank=false, open=false;
+  const srv=(t,force)=>{ const m=/(?:^|\b)(?:rendimento|rende|serve|serves|servings?|makes|yields?|por[çc][õo]es|doses)\s*:?\s*(?:cerca de |about |approximately )?(\d+(?:\s*(?:-|a|to)\s*\d+)?[^.,;!()]{0,24})/i.exec(t)||/\b(\d+(?:\s*(?:-|a|to)\s*\d+)?\s*(?:pessoas|por[çc][õo]es|doses|servings|people|portions))\b/i.exec(t); if(m&&!servings&&(force||t.length<60)){ servings=m[1].trim().toLowerCase(); return true; } return false; };
+  const isTime=t=>/^(?:tempo|total time|prep(?:aration)? time|cook(?:ing)? time|time)\b[^.]{0,30}\d/i.test(t);
+  const setTime=t=>{ if(/^(?:tempo(?: total| de prepar\S*)?|total time|time)\s*:/i.test(t)&&(!time||/total/i.test(t))) time=t.slice(t.indexOf(':')+1).trim().slice(0,30); };
+  const caps=L.filter(x=>shout(x.bare)).length>L.filter(x=>/\p{L}{3}/u.test(x.bare)).length*.6;
+  const fix=t=>shout(t)?calm(t):t;
+  for(let i=0;i<L.length;i++){
+    const x=L[i]; if(!x.t){ blank=true; continue; }
+    const h=head(x);
+    if(h){ mode=h.k; blank=false; open=false; srv(h.name,true);
+      if(mode==='i'){ if(h.sub) ing.push(fix(h.sub)+':'); if(h.after) h.after.split(/\s*[;,](?!\d)\s*/).filter(Boolean).forEach(a=>ing.push(cap(a))); }
+      else{ num=L.slice(i+1).filter(y=>y.num&&!shout(y.bare)).length>1; if(h.after) st.push(h.after); }
+      continue; }
+    if(!mode){ if(isTime(x.t)) setTime(x.t); else srv(x.t); continue; }
+    if(isTime(x.t)){ setTime(x.t); continue; }
+    if(!x.num&&srv(x.t)&&!Y_QTY.test(x.t)) continue;
+    if(Y_STOP.test(norm(x.t))||/^#/.test(x.raw)){ mode=''; continue; }
+    if(mode==='i'){
+      const t=x.t.replace(/^\d+[.)]\s+(?=\d)/,''), n=x.num&&!x.key&&!Y_QTY.test(x.bare)?x.bare:t;
+      if(n.length>140||(n.length>70&&/[.!?]$/.test(n)&&!Y_QTY.test(n))||x.note){ if(ing.length&&!x.note) mode=''; continue; }
+      const sub=/:$/.test(n)||(!caps&&shout(n)&&!/\d/.test(n)&&n.includes(' ')); ing.push(sub?fix(n.replace(/[\s:]+$/,''))+':':cap(fix(n)).replace(/[,;.]$/,''));
+    }else{
+      if(x.note) continue;
+      if((!caps&&shout(x.bare)&&x.bare.length<60&&!/[.!]$/.test(x.bare))||(/:$/.test(x.bare)&&x.bare.length<50)){ st.push(fix(x.bare.replace(/[\s:]+$/,''))+':'); open=false; }
+      else if(num&&!x.num){ if(open&&!blank) st[st.length-1]+=' '+x.bare; else if(st.length&&!L.slice(i+1).some(y=>y.num&&!shout(y.bare))) mode=''; }
+      else{ st.push(cap(fix(x.bare))); open=true; }
+    }
+    blank=false;
+  }
+  /* Sem o título “Ingredientes”: aceita um grupo de três ou mais linhas com quantidades */
+  if(!ing.length){ let run=[],best=[]; for(const x of L){ if(!x.t) continue; if(Y_QTY.test(x.t)&&x.t.length<90&&!Y_STOP.test(norm(x.t))&&!(x.num&&!/^\d/.test(x.bare))) run.push(cap(x.t)); else{ if(run.length>best.length) best=run; run=[]; } } if(run.length>best.length) best=run; if(best.length>2) ing.push(...best); }
+  const end=a=>{ while(a.length&&/:$/.test(a[a.length-1])) a.pop(); return a.filter((l,i)=>!(/:$/.test(l)&&/:$/.test(a[i+1]||''))); };
+  return {ingredients:end(ing).slice(0,80),steps:end(st).slice(0,60),servings,time};
+}
+async function buildFromYt(src,userTitle,say,pasted){
+  const v=ytId(src.url); say&&say('A ler a descrição do vídeo…');
+  const info=await ytInfo(v).catch(()=>({title:'',author:''}));
+  let desc=pasted||'', failed=false; if(!desc) try{ desc=await ytDesc(v); }catch(e){ failed=true; }
+  const d=ytParse(desc), orig={title:info.title||userTitle,synopsis:'',ingredients:d.ingredients,steps:d.steps,servings:d.servings};
+  const f={author:info.author,time:d.time,servings:d.servings,title:userTitle||info.title,synopsis:info.title?`Receita do vídeo “${info.title}”${info.author?', de '+info.author:''}.`:'',ingredients:d.ingredients,steps:d.steps,cuisine:'',course:'',yt:failed?'falhou':!d.ingredients.length&&!d.steps.length?'vazia':''};
+  if(!orig.title&&!f.ingredients.length) return f;
+  say&&say('A traduzir a receita para português…');
+  try{
+    const tr=await translateRecipe(orig,'',{servings:d.servings});
+    Object.assign(f,{title:userTitle||tr.title,ingredients:tr.ingredients,steps:tr.steps,servings:tr.servings||d.servings,lang:tr.lang});
+    if(!/^pt/.test(tr.lang||'')) Object.assign(f,{orig,translated:true});
+  }catch(e){ f.lang='auto'; f.warn='Não foi possível traduzir a receita agora; ela ficou na língua original. Use “Traduzir” mais tarde.'; }
+  return f;
+}
+
 /* Tradução automática: tradutor do próprio navegador (quando existe), depois Google Tradutor e MyMemory */
 async function gtxOne(q,src){
-  const u='https://translate.googleapis.com/translate_a/single?client=gtx&sl='+(src||'auto')+'&tl=pt&dt=t&q='+encodeURIComponent(q);
+  const u='https://translate.googleapis.com/translate_a/single?client=gtx&sl='+(src||'auto')+'&tl=pt-PT&dt=t&q='+encodeURIComponent(q);
   const d=JSON.parse(await fetchAny(u,'text',null,2));
   return {text:(d[0]||[]).map(x=>(x&&x[0])||'').join(''),lang:typeof d[2]==='string'?d[2]:''};
 }
@@ -1876,7 +1987,8 @@ async function translateRecipe(o,lang,extra={}){
   const back=(arr,off)=>arr.map((l,i)=>{ const t=out[off+i]||strip(l); return isSub(l)?t.replace(/[\s.:;]+$/,'')+':':t; });
   return {lang:dl||lang,title:out[0]||o.title,synopsis:out[1]||'',servings:out[2]||'',cuisine:out[3]||'',course:out[4]||'',ingredients:back(ing,5),steps:back(st,5+ing.length)};
 }
-async function buildFromSite(src,userTitle,say){
+async function buildFromSite(src,userTitle,say,pasted){
+  if(ytId(src.url)) return buildFromYt(src,userTitle,say,pasted);
   say&&say('Lendo a receita no site…');
   const d=extractRecipe(await getPage(src.url),src);
   const mapped=d.cuisine&&CUISINES[norm(d.cuisine)];
@@ -1906,7 +2018,7 @@ async function importFromSite(id){
   const r0=recipes.find(x=>x.id===id); if(!r0||!r0.source) return;
   const msg=$('#dMsg'), b=$('#dImp'); if(b) b.disabled=true;
   try{
-    const {warn,...f}=await withTimeout(buildFromSite(r0.source,'',t=>{ if(curId===id) msg.textContent=t; }),120000);
+    const {warn,yt:_y,...f}=await withTimeout(buildFromSite(r0.source,'',t=>{ if(curId===id) msg.textContent=t; }),120000);
     if(!f.ingredients.length&&!f.steps.length){ if(curId===id) msg.textContent='O site não publica esta receita em formato estruturado; ela continua disponível pelo link.'; return; }
     const cur=recipes.find(x=>x.id===id)||r0;
     const keepTitle=cur.title&&!(f.orig&&cur.title===f.orig.title);
@@ -2859,6 +2971,28 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 let ghTick=Date.now();
 setInterval(()=>{ if(document.visibilityState==='visible'&&!ghBusy&&Date.now()-ghTick>=60000){ ghTick=Date.now(); ghSync(); } },15000);
 if(!ghCfg()) ghSay('Sincronização','off');
+
+/* ---------- Versão nova ----------
+   O iPhone reutiliza a página guardada. Compara-se a data desta página com a que está publicada:
+   ao abrir, a app atualiza-se sozinha; se já estiver a ser usada, pergunta antes. */
+const verMine=Date.parse(document.lastModified), VER_KEY='receitas-versao'; let verAt=0, verTouched=false;
+addEventListener('pointerdown',()=>{ verTouched=true; },{capture:true}); addEventListener('keydown',()=>{ verTouched=true; },{capture:true});
+async function verCheck(){
+  if(!/^https?:$/.test(location.protocol)||!verMine||Date.now()-verAt<60000) return; verAt=Date.now();
+  try{
+    const url=location.pathname+location.search, r=await fetch(url,{method:'HEAD',cache:'no-store'}), lm=Date.parse(r.headers.get('last-modified')||'');
+    if(!r.ok||!lm||lm<=verMine+1000) return;
+    if(!(await fetch(url,{cache:'reload'})).ok) return; /* renova a cópia guardada */
+    const idle=()=>!verTouched&&!ghBusy&&curId===null&&!document.querySelector('dialog[open]')&&!/^#convite=/.test(location.hash);
+    if(sessionStorage.getItem(VER_KEY)!==String(lm)){
+      for(let i=0;i<20&&ghBusy&&!verTouched;i++) await new Promise(f=>setTimeout(f,500));
+      if(idle()){ sessionStorage.setItem(VER_KEY,String(lm)); location.reload(); return; }
+    }
+    if(!document.querySelector('dialog[open]')) toast('Há uma versão nova da app','Atualizar',()=>location.reload()); else verAt=0;
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') verCheck(); });
+setTimeout(verCheck,1500); setInterval(()=>{ if(document.visibilityState==='visible') verCheck(); },300000);
 
 /* ---------- Início ---------- */
 (async function init(){
