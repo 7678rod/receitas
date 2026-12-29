@@ -733,7 +733,7 @@ function guessDiet(r){
   if(lines.some(l=>NONVEG_RE.test(l))) return 'nonveg';
   return (r.ingredients||[]).length?'veg':'';
 }
-/* Receitas escondidas neste aparelho: a lista de palavras não é sincronizada nem altera as receitas.
+/* Receitas escondidas: só neste aparelho ou, se ele tiver um nome, em todos os que têm o mesmo nome. Não altera as receitas.
    Compara palavras inteiras, no singular ou no plural, só no título e nos ingredientes. */
 const HIDE_KEY='receitas-esconder', hideIdx=new Map();
 const sing=w=>w.length<4?w:w.replace(/(oes|aes|aos)$/,'ao').replace(/([aou])is$/,'$1l').replace(/eis$/,'el').replace(/([aeo])res$/,'$1r').replace(/zes$/,'z').replace(/ns$/,'m').replace(/([^s])s$/,'$1');
@@ -749,6 +749,66 @@ const byWord=r=>hideWords.some(w=>hasWord(r,w));
 const HIDE_ONE='receitas-esconder-uma'; let hideOne={};
 try{ const v=JSON.parse(localStorage.getItem(HIDE_ONE)); if(v&&typeof v==='object'&&!Array.isArray(v)) hideOne=v; }catch(e){}
 const isHidden=r=>Object.hasOwn(hideOne,r.id)?hideOne[r.id]===1:byWord(r);
+/* Sincronização das escondidas entre aparelhos com o mesmo nome (ficheiro escondidas.json do caderno).
+   Cada escolha leva a sua hora (t): ao juntar dois aparelhos, vale a mais recente. d: há mudanças por enviar. */
+const HIDE_SYNC='receitas-esconder-sinc', HIDE_NAMES='receitas-esconder-nomes'; let hideSync=null, hideNames=[];
+try{ const v=JSON.parse(localStorage.getItem(HIDE_SYNC)); if(v&&v.name&&v.w&&v.o) hideSync=v; }catch(e){}
+try{ const v=JSON.parse(localStorage.getItem(HIDE_NAMES)); if(Array.isArray(v)) hideNames=v.filter(n=>typeof n==='string'); }catch(e){}
+const nameKey=n=>norm(n).trim().replace(/\s+/g,' '), hideShared=()=>!!(hideSync&&ghCfg());
+const hideHere=()=>hideShared()?`nos aparelhos «${hideSync.name}»`:'neste aparelho';
+function hideStore(){ try{ localStorage.setItem(HIDE_KEY,JSON.stringify(hideWords)); localStorage.setItem(HIDE_ONE,JSON.stringify(hideOne)); if(hideSync) localStorage.setItem(HIDE_SYNC,JSON.stringify(hideSync)); else localStorage.removeItem(HIDE_SYNC); return true; }catch(e){ return false; } }
+/* Regista a hora do que mudou desde a última vez */
+function hideStamp(){
+  if(!hideSync) return; const now=Date.now(), {w,o}=hideSync, on=new Map(hideWords.map(x=>[hideNorm(x).trim(),x])); let ch=false;
+  const put=(m,k,v)=>{ m[k]={...v,t:Math.max(now,(m[k]?m[k].t:0)+1)}; ch=true; };
+  for(const [k,x] of on) if(!w[k]||!w[k].on) put(w,k,{on:1,x});
+  for(const k in w) if(w[k].on&&!on.has(k)) put(w,k,{on:0,x:w[k].x});
+  for(const k in hideOne) if(!o[k]||o[k].v!==hideOne[k]) put(o,k,{v:hideOne[k]});
+  for(const k in o) if(o[k].v!==null&&!Object.hasOwn(hideOne,k)) put(o,k,{v:null});
+  if(ch){ hideSync.d=true; hideSync.n=(hideSync.n||0)+1; }
+}
+function hideSave(){ hideStamp(); if(!hideStore()) alert('Não foi possível guardar esta escolha neste aparelho.'); if(hideSync&&hideSync.d&&!RO) ghSoon(); }
+/* Dá um nome a este aparelho. À primeira, as escolhas juntam-se; ao passar para outro nome já existente, ficam as desse nome */
+function hideJoin(name){
+  const known=hideNames.find(n=>nameKey(n)===nameKey(name));
+  if(hideSync&&nameKey(hideSync.name)===nameKey(name)) return;
+  if(hideSync&&known){ hideWords=[]; hideOne={}; }
+  hideSync={name:known||name,w:{},o:{},d:true}; hideStamp();
+  for(const k in hideSync.o) if(hideSync.o[k].v===0) hideSync.o[k].t=1; /* na dúvida, mantém-se escondida */
+  peek=false; hideSave(); renderAll();
+}
+const hideCanon=p=>{ const srt=m=>Object.fromEntries(Object.keys(m||{}).sort().map(k=>[k,m[k]])); return {nome:p.nome,palavras:srt(p.palavras),receitas:srt(p.receitas)}; };
+function hideMerge(a,b){ const out={...a}; for(const k in b||{}) if(!Object.hasOwn(out,k)||b[k].t>out[k].t) out[k]=b[k]; return out; }
+function hideApply(p){
+  const was=JSON.stringify([hideWords,hideOne]); hideSync.name=p.nome; hideSync.w=p.palavras; hideSync.o=p.receitas;
+  const k=hideWords.filter(x=>{ const e=p.palavras[hideNorm(x).trim()]; return e&&e.on; }), has=new Set(k.map(x=>hideNorm(x).trim()));
+  hideWords=[...k,...Object.keys(p.palavras).filter(x=>p.palavras[x].on&&!has.has(x)).map(x=>p.palavras[x].x)];
+  hideOne=Object.fromEntries(Object.entries(p.receitas).filter(([,e])=>e.v!==null).map(([id,e])=>[id,e.v]));
+  return JSON.stringify([hideWords,hideOne])!==was;
+}
+async function ghHides(cfg){
+  if(RO) return; const st=await getMeta('ghState'), hs=await getMeta('hideSt'); if(!st) return;
+  if(hs&&hs.repo===cfg.repo&&hs.head===st.head&&!(hideSync&&hideSync.d)) return;
+  let sha, all={}, head=st.head;
+  try{ const f=await ghApi(cfg,'/contents/escondidas.json?ref='+encodeURIComponent(st.branch)); sha=f.sha;
+    try{ const v=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g,'')),c=>c.charCodeAt(0)))); if(v&&v.aparelhos) all=v.aparelhos; }catch(e){} }
+  catch(e){ if(e.status!==404) throw e; }
+  let n=null;
+  if(hideSync){
+    const k=nameKey(hideSync.name), old=all[k], next=hideCanon({nome:old?old.nome:hideSync.name,palavras:hideMerge(old&&old.palavras,hideSync.w),receitas:hideMerge(old&&old.receitas,hideSync.o)});
+    n=hideSync.n||0; const me=hideSync;
+    if(hideApply(next)){ recipes.forEach(r=>{ if(isHidden(r)) sel.delete(r.id); }); if(curId===null) renderAll(); else renderFilters(); }
+    hideStore();
+    if(!old||JSON.stringify(hideCanon(old))!==JSON.stringify(next)){
+      all[k]=next; const body=btoa(Array.from(new TextEncoder().encode(JSON.stringify({aparelhos:all})),c=>String.fromCharCode(c)).join(''));
+      const r=await ghPost(cfg,'/contents/escondidas.json',{message:'Sincronizar receitas escondidas',content:body,branch:st.branch,...(sha?{sha}:{})},'PUT');
+      if(r.commit.parents.length===1&&r.commit.parents[0].sha===st.head){ head=r.commit.sha; await setMeta('ghState',{...st,head}); }
+    }
+    if(hideSync===me&&(me.n||0)===n){ me.d=false; hideStore(); } else ghAgain=true;
+  }
+  hideNames=Object.values(all).map(p=>p.nome).filter(x=>typeof x==='string').sort((a,b)=>a.localeCompare(b,'pt-PT')); try{ localStorage.setItem(HIDE_NAMES,JSON.stringify(hideNames)); }catch(e){}
+  await setMeta('hideSt',{repo:cfg.repo,head});
+}
 let peek=false; /* a ver só as escondidas */
 const inView=r=>isHidden(r)===peek;
 const dietIdx=new Map();
@@ -892,14 +952,15 @@ function renderHides(){
   const n=recipes.filter(isHidden).length; if(!n) peek=false;
   $('#hides').innerHTML=hideWords.map((w,i)=>`<div class="hword"><span>${esc(w)}</span><em>${recipes.filter(r=>hasWord(r,w)).length}</em><button type="button" data-unhide="${i}" aria-label="Voltar a mostrar receitas com ${esc(w)}">×</button></div>`).join('')
     +(n?`<button type="button" class="linkbtn" data-peek>${peek?'Voltar às outras receitas':n===1?'Ver a receita escondida':`Ver as ${n} receitas escondidas`}</button>`:'')
-    +'<p>Só neste aparelho; as receitas não são apagadas. No telemóvel, também pode deslizar um cartão para o lado.</p>';
+    +`<p>${hideShared()?`Sincronizadas nos aparelhos «${esc(hideSync.name)}»`:'Só neste aparelho'}; as receitas não são apagadas. No telemóvel, também pode deslizar um cartão para o lado.</p>`
+    +(RO?'':`<button type="button" class="linkbtn" data-hsync>${hideShared()?'Mudar o nome deste aparelho':'Sincronizar as escondidas'}</button>`);
 }
 function setHides(list){
   hideWords=list; peek=false; recipes.forEach(r=>{ if(isHidden(r)) sel.delete(r.id); });
-  try{ localStorage.setItem(HIDE_KEY,JSON.stringify(list)); }catch(e){ alert('Não foi possível guardar esta escolha neste aparelho.'); }
+  hideSave();
   if(location.hash.startsWith('#r/')) location.hash=''; else renderAll();
 }
-function saveOne(){ try{ localStorage.setItem(HIDE_ONE,JSON.stringify(hideOne)); }catch(e){ alert('Não foi possível guardar esta escolha neste aparelho.'); } }
+const saveOne=()=>hideSave();
 /* Esconde ou volta a mostrar uma só receita, com possibilidade de anular */
 function hideRecipe(r,on,el){
   const had=Object.hasOwn(hideOne,r.id), old=hideOne[r.id];
@@ -911,7 +972,7 @@ function hideRecipe(r,on,el){
     if(!matchMedia('(prefers-reduced-motion:reduce)').matches) near.forEach((c,i)=>{ const b=c.getBoundingClientRect(), dx=was[i].left-b.left, dy=was[i].top-b.top; if(dx||dy) c.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.7,.3,1)'}); });
   }
   else if(location.hash.startsWith('#r/')) location.hash=''; else renderAll();
-  toast(on?'Receita escondida neste aparelho':'A receita voltou à lista','Anular',()=>{ if(had) hideOne[r.id]=old; else delete hideOne[r.id]; saveOne(); renderAll(); });
+  toast(on?'Receita escondida '+hideHere():'A receita voltou à lista','Anular',()=>{ if(had) hideOne[r.id]=old; else delete hideOne[r.id]; saveOne(); renderAll(); });
 }
 function togglePeek(){ peek=!peek; document.body.classList.remove('drawer'); if(location.hash.startsWith('#r/')) location.hash=''; else renderAll(); }
 function renderFilters(){
@@ -962,7 +1023,7 @@ function renderCover(){
 let visible=[];
 function renderCount(n){
   const nh=peek?0:recipes.filter(r=>isHidden(r)&&matchesSearch(r)&&passAll(r)).length;
-  $('#count').innerHTML=`${n} ${n===1?'receita':'receitas'}`+(peek?'<small>Escondidas neste aparelho · <button type="button" data-peek>Voltar</button></small>':nh?`<small><button type="button" data-peek>${nh} ${nh===1?'escondida':'escondidas'} neste aparelho</button></small>`:'');
+  $('#count').innerHTML=`${n} ${n===1?'receita':'receitas'}`+(peek?'<small>Escondidas ${esc(hideHere())} · <button type="button" data-peek>Voltar</button></small>':nh?`<small><button type="button" data-peek>${nh} ${nh===1?'escondida':'escondidas'}${hideShared()?'':' neste aparelho'}</button></small>`:'');
 }
 function renderList(){
   const list=visible=recipes.filter(r=>inView(r)&&matchesSearch(r)&&passAll(r))
@@ -1026,7 +1087,7 @@ function showDetail(r,keepScroll){
     ${toggle}${trnote}${src}
     ${body}
     <p class="busy" id="dMsg"></p>
-    <div class="dact bottom"><button class="btn ghost" id="dEdit">Editar</button><button class="btn ghost" id="dDup">Duplicar</button><button class="btn ghost" id="dHide">${isHidden(r)?'Voltar a mostrar':'Esconder neste aparelho'}</button>${isLink(r)?'<button class="btn ghost" id="dImp">Importar receita do site</button>':''}${canTranslate(r)?'<button class="btn ghost" id="dTr">Traduzir</button>':''}<button class="btn ghost" id="dPrint">Imprimir</button><button class="btn ghost" id="dPdf">Gerar PDF</button><button class="btn ghost danger" id="dDel">Eliminar</button></div>
+    <div class="dact bottom"><button class="btn ghost" id="dEdit">Editar</button><button class="btn ghost" id="dDup">Duplicar</button><button class="btn ghost" id="dHide">${isHidden(r)?'Voltar a mostrar':hideShared()?'Esconder receita':'Esconder neste aparelho'}</button>${isLink(r)?'<button class="btn ghost" id="dImp">Importar receita do site</button>':''}${canTranslate(r)?'<button class="btn ghost" id="dTr">Traduzir</button>':''}<button class="btn ghost" id="dPrint">Imprimir</button><button class="btn ghost" id="dPdf">Gerar PDF</button><button class="btn ghost danger" id="dDel">Eliminar</button></div>
     ${cookable?'<div class="cookbar"><button class="btn primary" id="dCook">Cozinhar passo a passo</button></div>':''}
   </article>`;
   $('#listView').hidden=true; el.hidden=false; setReading(true); if(!keepScroll) scroller().scrollTop=0;
@@ -2259,6 +2320,7 @@ $('#side').addEventListener('change',e=>{
 });
 $('#hideF').onsubmit=e=>{ e.preventDefault(); const i=$('#hideIn'), k=hideWords.map(hideNorm), add=i.value.split(/[,;]/).map(w=>w.trim()).filter(w=>{ const n=hideNorm(w); return n.trim()&&!k.includes(n)&&k.push(n); }); i.value=''; if(add.length) setHides([...hideWords,...add]); };
 $('#hides').onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
+  if('hsync' in b.dataset){ syncView('hides'); return; }
   if(b.dataset.unhide) setHides(hideWords.filter((w,i)=>i!==+b.dataset.unhide));
   else togglePeek(); };
 $('#count').onclick=e=>{ if(e.target.closest('[data-peek]')) togglePeek(); };
@@ -2632,7 +2694,7 @@ async function ghSync(manual){
   if(manual===true) ghSay('A sincronizar…','busy');
   try{
     for(let i=0;;i++){
-      try{ await ghRun(cfg); break; }
+      try{ await ghRun(cfg); await ghHides(cfg); break; }
       catch(e){
         if(i>=4||![404,409,422].includes(e.status)) throw e;
         if(e.status===404){ if(!(await getMeta('ghState'))) throw e; await setMeta('ghState',null); }
@@ -2666,8 +2728,16 @@ function syncView(v,arg){
   if(v==='close'){ syncDlg.close(); return; }
   if(v==='home'){
     h=`<h2>Sincronização</h2><p class="muted" id="syncSt">${c?esc($('#ghBtn').textContent):'As receitas estão só neste aparelho.'}</p><div class="choices">`+
-      (c?choice('now','Sincronizar agora','Envia e recebe as alterações deste caderno.'):choice('paste','Colar um convite','Recebeu um convite? Liga este aparelho ao seu caderno.'))+'</div>'+
+      (c?choice('now','Sincronizar agora','Envia e recebe as alterações deste caderno.')+(RO?'':choice('hides','Receitas escondidas',hideSync?`Partilhadas nos aparelhos «${esc(hideSync.name)}».`:'Mostrar as mesmas em vários aparelhos.')):choice('paste','Colar um convite','Recebeu um convite? Liga este aparelho ao seu caderno.'))+'</div>'+
       (RO?'':'<p><button type="button" class="linkbtn" data-v="manual">Configuração manual</button></p>')+actions(bClose);
+  }else if(v==='hides'){
+    const cur=hideSync?nameKey(hideSync.name):'', L=hideNames.filter(n=>nameKey(n)!==cur);
+    h=!c?`<h2>Sincronizar as escondidas</h2><p>Primeiro, ligue este aparelho ao caderno, para as escolhas ficarem guardadas fora dele.</p>`+actions(bClose,'<button type="button" class="btn primary" data-v="paste">Colar um convite</button>')
+     :`<h2>Sincronizar as escondidas</h2><p>Os aparelhos deste caderno com o mesmo nome escondem as mesmas receitas.</p>${hideSync?`<p>Este aparelho chama-se <b>${esc(hideSync.name)}</b>.</p>`:''}`
+      +(L.length?`<p class="lab">${hideSync?'Passar a usar':'Usar um nome que já existe'}</p><div class="srow">${L.map(n=>`<button type="button" class="btn ghost" data-v="hname" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>${hideSync?'<p class="muted">Ficam as escolhas desse nome, em vez das que estão agora neste aparelho.</p>':''}`:'')
+      +`<label>${L.length||hideSync?'Outro nome':'Nome'}<input id="hName" autocomplete="off" maxlength="40" enterkeyhint="done" placeholder="ex.: Mãe"></label><p class="ferr" id="syncErr"></p>`
+      +(hideSync?'<p><button type="button" class="linkbtn" data-v="hstop">Deixar de sincronizar neste aparelho</button></p>':'')
+      +actions(bClose,'<button type="button" class="btn primary" data-v="hname">Guardar</button>');
   }else if(v==='start'){
     h=`<h2>A Minha App de Receitas</h2><p>Se recebeu um convite, cole-o aqui para ligar a app ao seu caderno.</p>`+pasteBox()+actions('<button type="button" class="btn ghost" data-v="close">Começar sem convite</button>','<button type="button" class="btn primary" data-v="read">Continuar</button>');
   }else if(v==='paste'){
@@ -2751,9 +2821,12 @@ syncIn.onclick=async e=>{
   else if(v==='again'){ fresh1=o; syncView('ready'); }
   else if(v==='drop'){ if(!confirm(`Retirar o caderno de ${o.name} desta lista?\n\nAs receitas e o acesso dessa pessoa não mudam. Para lhe retirar o acesso, apague a chave no GitHub.`)) return;
     localStorage.setItem(OTHERS_KEY,JSON.stringify(others().filter(x=>x.repo!==o.repo))); try{ indexedDB.deleteDatabase(viewDB(o.repo)); }catch(x){} cadUI(); syncView('new'); }
+  else if(v==='hname'){ const n=(b.dataset.n||$('#hName').value).trim().replace(/\s+/g,' '); if(!nameKey(n)){ bad('Escreva um nome.'); return; } hideJoin(n); syncDlg.close(); ghSync(true); }
+  else if(v==='hstop'){ hideSync=null; hideStore(); syncDlg.close(); renderAll(); toast('As escondidas ficam agora só neste aparelho'); }
   else if(v==='manual') manualCfg();
   else syncView(v);
 };
+syncIn.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id==='hName'){ e.preventDefault(); syncIn.querySelector('.actions [data-v="hname"]').click(); } });
 function manualCfg(){
   const c=ghCfg(), repo=prompt('Repositório privado dos dados (utilizador/nome):',c?c.repo:'7678rod/receitas-dados'); if(repo===null) return;
   if(!repo.trim()){ if(c&&!confirm('Desligar a sincronização neste aparelho? As receitas ficam aqui.')) return; localStorage.removeItem(GH_KEY); ghSay('Sincronização','off'); cadUI(); syncDlg.close(); return; }
