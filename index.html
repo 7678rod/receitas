@@ -659,17 +659,31 @@ const strs=a=>Array.isArray(a)?a.map(x=>String(x??'').trim()).filter(Boolean):[]
 const lines=s=>s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 
 /* ---------- Armazenamento (IndexedDB) ---------- */
-/* Cadernos: o deste aparelho (receitas-github) e, para quem administra, os das outras pessoas, só para consulta.
-   Cada um tem a sua própria base de dados, para as receitas nunca se misturarem. */
+/* Cadernos: o deste aparelho (receitas-github) e os das outras pessoas, só para consulta.
+   Cada um tem a sua própria base de dados, para as receitas nunca se misturarem.
+   O caderno principal tem um repositório só seu. Os das pessoas convidadas partilham outro, com uma subpasta (dir) para cada uma;
+   aí, pessoas.json guarda a lista de pessoas. As chaves desse repositório ficam em cadernos.json, no caderno principal. */
 const OTHERS_KEY='receitas-cadernos', VIEW_KEY='receitas-a-ver';
-const others=()=>{ try{ const v=JSON.parse(localStorage.getItem(OTHERS_KEY)); return Array.isArray(v)?v:[]; }catch(e){ return []; } };
-const VIEW=(()=>{ try{ const v=sessionStorage.getItem(VIEW_KEY); return v?others().find(o=>o.repo===v)||null:null; }catch(e){ return null; } })();
-const RO=!!VIEW, viewDB=repo=>'receitas-ver-'+repo;
+const GH_KEY='receitas-github', PEOPLE_KEY='receitas-pessoas', CAD_REPO='receitas-cadernos';
+const others=()=>{ try{ const v=JSON.parse(localStorage.getItem(OTHERS_KEY)); return Array.isArray(v)?v:[]; }catch(e){ return []; } }; /* convites antigos, com um repositório por pessoa */
+const ownCfg=()=>{ try{ return JSON.parse(localStorage.getItem(GH_KEY)); }catch(e){ return null; } };
+const people=()=>{ let v=null; try{ v=JSON.parse(localStorage.getItem(PEOPLE_KEY)); }catch(e){} return {base:'',keys:null,...v,list:v&&Array.isArray(v.list)?v.list:[]}; };
+const cid=o=>o.repo+(o.dir?'/'+o.dir:''), pre=o=>o.dir?o.dir+'/':'';
+/* Os outros cadernos que este aparelho pode consultar */
+function cads(){
+  const c=ownCfg(), p=people(); if(!c) return [];
+  const on=(repo,token)=>p.list.filter(x=>!x.off&&!(c.dir===x.dir&&c.repo===repo)).map(x=>({name:x.name,repo,dir:x.dir,token}));
+  const L=c.dir?on(c.repo,c.token):[...others(),...(p.keys?on(p.keys.repo,p.keys.k):[])];
+  L.sort((a,b)=>a.name.localeCompare(b.name,'pt'));
+  return c.dir&&c.base&&c.rk?[{name:p.base||'Caderno principal',repo:c.base,token:c.rk},...L]:L;
+}
+const VIEW=(()=>{ try{ const v=sessionStorage.getItem(VIEW_KEY); return v?cads().find(o=>cid(o)===v)||null:null; }catch(e){ return null; } })();
+const RO=!!VIEW, viewDB=id=>'receitas-ver-'+id;
 const roStop=()=>{ if(RO) throw new Error('este caderno é só para consulta.'); };
 let db=null;
 function openDB(){
   return new Promise((res,rej)=>{
-    let r; try{ r=indexedDB.open(RO?viewDB(VIEW.repo):'receitas-app',1); }catch(e){ return rej(e); }
+    let r; try{ r=indexedDB.open(RO?viewDB(cid(VIEW)):'receitas-app',1); }catch(e){ return rej(e); }
     r.onupgradeneeded=()=>{const d=r.result;
       if(!d.objectStoreNames.contains('recipes')) d.createObjectStore('recipes',{keyPath:'id'});
       if(!d.objectStoreNames.contains('meta')) d.createObjectStore('meta',{keyPath:'key'});};
@@ -791,9 +805,9 @@ function hideApply(p){
 }
 async function ghHides(cfg){
   if(RO) return; const st=await getMeta('ghState'), hs=await getMeta('hideSt'); if(!st) return;
-  if(hs&&hs.repo===cfg.repo&&hs.head===st.head&&!(hideSync&&hideSync.d)) return;
+  if(hs&&hs.repo===cid(cfg)&&hs.head===st.head&&!(hideSync&&hideSync.d)) return;
   let sha, all={}, head=st.head;
-  try{ const f=await ghApi(cfg,'/contents/escondidas.json?ref='+encodeURIComponent(st.branch)); sha=f.sha;
+  try{ const f=await ghApi(cfg,'/contents/'+pre(cfg)+'escondidas.json?ref='+encodeURIComponent(st.branch)); sha=f.sha;
     try{ const v=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g,'')),c=>c.charCodeAt(0)))); if(v&&v.aparelhos) all=v.aparelhos; }catch(e){} }
   catch(e){ if(e.status!==404) throw e; }
   let n=null;
@@ -804,13 +818,13 @@ async function ghHides(cfg){
     hideStore();
     if(!old||JSON.stringify(hideCanon(old))!==JSON.stringify(next)){
       all[k]=next; const body=btoa(Array.from(new TextEncoder().encode(JSON.stringify({aparelhos:all})),c=>String.fromCharCode(c)).join(''));
-      const r=await ghPost(cfg,'/contents/escondidas.json',{message:'Sincronizar receitas escondidas',content:body,branch:st.branch,...(sha?{sha}:{})},'PUT');
+      const r=await ghPost(cfg,'/contents/'+pre(cfg)+'escondidas.json',{message:'Sincronizar receitas escondidas',content:body,branch:st.branch,...(sha?{sha}:{})},'PUT');
       if(r.commit.parents.length===1&&r.commit.parents[0].sha===st.head){ head=r.commit.sha; await setMeta('ghState',{...st,head}); }
     }
     if(hideSync===me&&(me.n||0)===n){ me.d=false; hideStore(); } else ghAgain=true;
   }
   hideNames=Object.values(all).map(p=>p.nome).filter(x=>typeof x==='string').sort((a,b)=>a.localeCompare(b,'pt-PT')); try{ localStorage.setItem(HIDE_NAMES,JSON.stringify(hideNames)); }catch(e){}
-  await setMeta('hideSt',{repo:cfg.repo,head});
+  await setMeta('hideSt',{repo:cid(cfg),head});
 }
 let peek=false; /* a ver só as escondidas */
 const inView=r=>isHidden(r)===peek;
@@ -2639,9 +2653,8 @@ function samples(){
 }
 
 /* ---------- Sincronização com o GitHub ---------- */
-const GH_KEY='receitas-github';
 let ghTimer=null, ghBusy=false, ghAgain=false;
-const ghCfg=()=>{ if(RO) return VIEW; try{ return JSON.parse(localStorage.getItem(GH_KEY)); }catch(e){ return null; } };
+const ghCfg=()=>RO?VIEW:ownCfg();
 /* Registo das receitas excluídas, para não voltarem a partir de outro aparelho */
 async function ghMark(id,when){
   const d=(await getMeta('deleted'))||{};
@@ -2696,14 +2709,14 @@ function ghPick(l,r,b){
 const ghNone=new Map(); /* fotos por recuperar que também não estão no GitHub: foto → versão verificada */
 const ghSent=new Map(); /* fotos já enviadas nesta sessão: caminho → identificador no GitHub */
 async function ghRun(cfg){
-  let st=await getMeta('ghState'); if(st&&st.repo!==cfg.repo) st=null;
+  const P=pre(cfg), me=cid(cfg); let st=await getMeta('ghState'); if(st&&st.repo!==me) st=null;
   const branch=st?st.branch:(await ghApi(cfg,'')).default_branch;
   let head;
   try{ head=(await ghApi(cfg,'/git/ref/heads/'+encodeURIComponent(branch))).object.sha; }
   catch(e){
     if(RO&&(e.status===409||e.status===404)) return false;
     if(!st&&(e.status===409||e.status===404)){ /* repositório ainda vazio */
-      await ghPost(cfg,'/contents/data.json',{message:'Iniciar dados',content:btoa('{"recipes":[],"deleted":{}}')},'PUT');
+      await ghPost(cfg,'/contents/'+P+'data.json',{message:'Iniciar dados',content:btoa('{"recipes":[],"deleted":{}}')},'PUT');
       const x=new Error('iniciado'); x.status=409; throw x;
     }
     throw e;
@@ -2723,7 +2736,7 @@ async function ghRun(cfg){
   else{
     const tree=await ghApi(cfg,'/git/trees/'+head+'?recursive=1');
     if(tree.truncated) throw new Error('repositório demasiado grande');
-    files=new Map(tree.tree.map(f=>[f.path,f.sha]));
+    files=new Map(tree.tree.filter(f=>f.path.startsWith(P)).map(f=>[f.path.slice(P.length),f.sha]));
     text=files.has('data.json')?await ghApi(cfg,'/git/blobs/'+files.get('data.json'),{},'text'):'';
   }
   const remote=text?JSON.parse(text):{recipes:[],deleted:{}};
@@ -2783,20 +2796,20 @@ async function ghRun(cfg){
     if(!RO&&(next!==text||uploads.length)){
       let n=0; const tree=[];
       await pool(uploads,4,async([path,blob])=>{
-        let sha=ghSent.get(cfg.repo+path);
-        if(!sha){ sha=(await ghPost(cfg,'/git/blobs',{content:(await blobToDataURL(blob)).split(',')[1],encoding:'base64'})).sha; ghSent.set(cfg.repo+path,sha); }
-        tree.push({path,mode:'100644',type:'blob',sha});
+        let sha=ghSent.get(me+path);
+        if(!sha){ sha=(await ghPost(cfg,'/git/blobs',{content:(await blobToDataURL(blob)).split(',')[1],encoding:'base64'})).sha; ghSent.set(me+path,sha); }
+        tree.push({path:P+path,mode:'100644',type:'blob',sha});
         if(uploads.length>4) ghSay(`A enviar fotos: ${++n} de ${uploads.length}`,'busy');
       });
-      tree.push({path:'data.json',mode:'100644',type:'blob',content:next});
+      tree.push({path:P+'data.json',mode:'100644',type:'blob',content:next});
       /* Tudo num único registo: ou entra completo, ou não entra */
       const cur=await ghApi(cfg,'/git/commits/'+head);
       const t=await ghPost(cfg,'/git/trees',{base_tree:cur.tree.sha,tree});
-      const c=await ghPost(cfg,'/git/commits',{message:'Sincronizar receitas',tree:t.sha,parents:[head]});
+      const c=await ghPost(cfg,'/git/commits',{message:'Sincronizar receitas'+(cfg.dir?' ('+cfg.dir+')':''),tree:t.sha,parents:[head]});
       await ghPost(cfg,'/git/refs/heads/'+encodeURIComponent(branch),{sha:c.sha,force:false},'PATCH');
       head=c.sha;
     }
-    await setMeta('ghState',{repo:cfg.repo,branch,head,text:next,more:more||wait,held:[...held]});
+    await setMeta('ghState',{repo:me,branch,head,text:next,more:more||wait,held:[...held]});
     const now=(await getMeta('deleted'))||{}; for(const k in del) now[k]=Math.max(del[k],now[k]||0);
     await setMeta('deleted',now);
   }finally{ if(changed.size) refreshAfterSync(changed); }
@@ -2818,6 +2831,7 @@ async function ghSync(manual){
   clearTimeout(ghTimer); ghTimer=null; ghBusy=true;
   if(manual===true) ghSay('A sincronizar…','busy');
   try{
+    await pplSync(); if(!ownCfg()) return;
     for(let i=0;;i++){
       try{ await ghRun(cfg); await ghHides(cfg); break; }
       catch(e){
@@ -2833,6 +2847,42 @@ async function ghSync(manual){
   }finally{ ghBusy=false; if(manual===true) toast($('#ghBtn').textContent); if(ghAgain){ ghAgain=false; ghSoon(); } }
 }
 /* ---------- Cadernos e convites ---------- */
+const toB64=t=>{ const a=new TextEncoder().encode(t); let x=''; for(const c of a) x+=String.fromCharCode(c); return btoa(x); }, fromB64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const ghJson=async(cfg,path)=>{ try{ return JSON.parse(await ghApi(cfg,'/contents/'+path,{},'text')); }catch(e){ if(e.status===404) return null; throw e; } };
+/* Altera um ficheiro JSON a partir da versão que está no GitHub; se outro aparelho gravar ao mesmo tempo, repete */
+async function ghEdit(cfg,path,message,fn){
+  for(let i=0;;i++){
+    let sha, v={}; try{ const f=await ghApi(cfg,'/contents/'+path); sha=f.sha; v=JSON.parse(fromB64(f.content)); }catch(e){ if(e.status!==404) throw e; }
+    fn(v);
+    try{ await ghPost(cfg,'/contents/'+path,{message,content:toB64(JSON.stringify(v,null,1)),...(sha?{sha}:{})},'PUT'); return v; }
+    catch(e){ if(i>=4||![409,422].includes(e.status)) throw e; await new Promise(f=>setTimeout(f,400*(i+1)+Math.random()*400)); }
+  }
+}
+/* Lista de pessoas: lê-se ao abrir a app e, depois, de cinco em cinco minutos */
+let pplAt=0;
+const pplCfg=(c=ownCfg(),k=people().keys)=>!c?null:c.dir?{repo:c.repo,token:c.token}:k?{repo:k.repo,token:k.k}:null;
+function pplKeep(v,keys){
+  const list=Object.entries(v.pessoas||{}).map(([dir,x])=>({dir,name:String(x.nome||dir),off:!!x.retirado})).sort((a,b)=>a.name.localeCompare(b.name,'pt'));
+  const t=JSON.stringify({base:String(v.principal||''),list,keys}); if(t===localStorage.getItem(PEOPLE_KEY)) return;
+  try{ localStorage.setItem(PEOPLE_KEY,t); }catch(e){} cadUI();
+}
+async function pplSync(force){
+  const c=ownCfg(); if(!c||(!force&&Date.now()-pplAt<300000)) return; pplAt=Date.now();
+  try{
+    let keys=null;
+    if(!c.dir){ const f=await ghJson({repo:c.repo,token:c.token},'cadernos.json'); if(!f||!f.chaves){ if(people().keys) pplKeep({},null); return; } keys=JSON.parse(fromB64(f.chaves)); }
+    const v=await ghJson(pplCfg(c,keys),'pessoas.json')||{};
+    if(c.dir&&v.pessoas&&v.pessoas[c.dir]&&v.pessoas[c.dir].retirado){ pplOut(); return; }
+    pplKeep(v,keys);
+  }catch(e){ console.warn(e); if(force) throw e; if(!e.status) pplAt=0; }
+}
+/* Acesso retirado: desliga o caderno e apaga as cópias dos outros; as receitas da própria pessoa ficam no aparelho */
+function pplOut(){
+  for(const o of cads()) try{ indexedDB.deleteDatabase(viewDB(cid(o))); }catch(e){}
+  localStorage.removeItem(GH_KEY); localStorage.removeItem(PEOPLE_KEY);
+  if(RO){ goView(''); return; }
+  ghSay('Sincronização','off'); cadUI(); renderAll(); syncView('out');
+}
 const syncDlg=$('#syncDlg'), syncIn=$('#syncIn');
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||(self!==top&&(()=>{ try{ return top.matchMedia('(display-mode: standalone)').matches; }catch(e){ return false; } })());
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
@@ -2840,11 +2890,15 @@ let installEv=null; const topWin=(()=>{ try{ return top.location.origin===locati
 topWin.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEv=e; });
 const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 function readInvite(t){
-  try{ const m=String(t).match(/convite=([\w-]+)/)||String(t).trim().match(/^([\w-]{40,})$/); if(!m) return null;
-    const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
-    return /^[\w.-]+\/[\w.-]+$/.test(o.r||'')&&/^[\x21-\x7E]{20,}$/.test(o.t||'')?{name:String(o.n||'').slice(0,60),repo:o.r,token:o.t}:null;
+  try{ const m=String(t).match(/(?:convite|caderno)=([\w-]+)/)||String(t).trim().match(/^([\w-]{40,})$/); if(!m) return null;
+    const o=JSON.parse(fromB64(m[1].replace(/-/g,'+').replace(/_/g,'/'))), R=/^[\w.-]+\/[\w.-]+$/, T=/^[\x21-\x7E]{20,}$/;
+    if(!R.test(o.r||'')||!T.test(o.t||'')) return null;
+    const i={name:String(o.n||'').slice(0,60),repo:o.r,token:o.t}; if(o.p===undefined) return i;
+    return /^[a-z0-9-]{1,40}$/.test(o.p)?{...i,dir:o.p,...(R.test(o.b||'')&&T.test(o.l||'')?{base:o.b,rk:o.l}:{})}:null;
   }catch(e){ return null; } }
-const inviteLink=o=>location.origin+location.pathname+'#convite='+enc({n:o.name,r:o.repo,t:o.token});
+const INV=/^#(?:convite|caderno)=/;
+/* As versões antigas da app não conhecem as subpastas; por isso, estes convites usam outra palavra no link */
+const inviteLink=o=>location.origin+location.pathname+(o.dir?'#caderno=':'#convite=')+enc({n:o.name,r:o.repo,t:o.token,...(o.dir?{p:o.dir,b:o.base,l:o.rk}:{})});
 const actions=(...b)=>`<div class="actions">${b.join('')}</div>`, bClose='<button type="button" class="btn ghost" data-v="close">Fechar</button>', bBack='<button type="button" class="btn ghost" data-v="home">Voltar</button>';
 const choice=(v,t,d)=>`<button type="button" class="choice" data-v="${v}"><b>${t}</b><span>${d}</span></button>`;
 let invite=null, fresh1=null; /* fresh1: convite acabado de criar */
@@ -2875,64 +2929,87 @@ function syncView(v,arg){
     h=`<h2>Instalar no iPhone</h2><ol class="how"><li><b>1.</b> Copie o convite.<br><button type="button" class="btn primary" data-v="copyinv">Copiar convite</button></li><li><b>2.</b> No Safari, toque em Partilhar e em “Adicionar ao ecrã principal”.</li><li><b>3.</b> Abra a app pelo novo ícone e cole ali o convite.</li></ol><p class="muted">Se o convite abriu dentro de outra app, abra-o primeiro no Safari.</p><p><button type="button" class="linkbtn" data-v="accept">Usar só no navegador</button></p>`+actions(bClose);
   }else if(v==='accept'){
     const own=!RO&&c, n=recipes.filter(r=>r.updated).length;
-    if(own&&c.repo!==invite.repo) h=`<h2>Este aparelho já tem um caderno</h2><p>Para não misturar receitas, um aparelho só pode usar um caderno. Abra o convite no aparelho da pessoa convidada.</p>`+actions(bClose);
-    else h=`<h2>${own?'Renovar a ligação':`Caderno${invite.name?' de '+esc(invite.name):''}`}</h2><p>${own?'Este aparelho já usa este caderno. O convite atualiza a chave de acesso.':'As receitas deste caderno ficam sincronizadas entre os seus aparelhos.'}</p><p><b>Quem administra a app pode ver todas as receitas deste caderno.</b> As outras pessoas convidadas não.</p>${!own&&n?`<p>${n===1?'A receita que já está':`As ${n} receitas que já estão`} neste aparelho também ${n===1?'passa':'passam'} para o caderno.</p>`:''}<p class="ferr" id="syncErr"></p>`+actions('<button type="button" class="btn ghost" data-v="close">Agora não</button>','<button type="button" class="btn primary" data-v="doaccept">Aceitar</button>');
+    if(own&&cid(c)!==cid(invite)) h=`<h2>Este aparelho já tem um caderno</h2><p>Para não misturar receitas, um aparelho só pode usar um caderno. Abra o convite no aparelho da pessoa convidada.</p>`+actions(bClose);
+    else h=`<h2>${own?'Renovar a ligação':`Caderno${invite.name?' de '+esc(invite.name):''}`}</h2><p>${own?'Este aparelho já usa este caderno. O convite atualiza a chave de acesso.':'As receitas deste caderno ficam sincronizadas entre os seus aparelhos.'}</p><p>${invite.dir?'<b>As outras pessoas que usam a app podem consultar as receitas deste caderno</b>, mas não alterá-las. Também poderá consultar as delas.':'<b>Quem administra a app pode ver todas as receitas deste caderno.</b> As outras pessoas convidadas não.'}</p>${!own&&n?`<p>${n===1?'A receita que já está':`As ${n} receitas que já estão`} neste aparelho também ${n===1?'passa':'passam'} para o caderno.</p>`:''}<p class="ferr" id="syncErr"></p>`+actions('<button type="button" class="btn ghost" data-v="close">Agora não</button>','<button type="button" class="btn primary" data-v="doaccept">Aceitar</button>');
   }else if(v==='done'){
     h=`<h2>Tudo pronto</h2><p>O caderno está ligado. As receitas sincronizam-se sozinhas; a nuvem mostra “✓” quando está tudo guardado.</p>${standalone()?'':installEv?'<p>Instale a app para a abrir a partir do ecrã principal.</p>':'<p>Para instalar a app, abra o menu do navegador e escolha “Instalar” ou “Adicionar ao ecrã principal”.</p>'}`+actions(bClose,!standalone()&&installEv?'<button type="button" class="btn primary" data-v="install">Instalar</button>':'');
   }else if(v==='device'){
-    h=`<h2>Ligar outro aparelho</h2><p>Abra este link no outro aparelho.</p><p><b>Quem tiver o link pode ver, alterar e apagar as receitas deste caderno.</b> Use-o só nos seus aparelhos ou com quem partilha este caderno.</p>`+shareBox(inviteLink({name:c.name||'',repo:c.repo,token:c.token}))+actions(bClose);
+    h=`<h2>Ligar outro aparelho</h2><p>Abra este link no outro aparelho.</p><p><b>Quem tiver o link pode ver, alterar e apagar as receitas deste caderno.</b> Use-o só nos seus aparelhos ou com quem partilha este caderno.</p>`+shareBox(inviteLink({...c,name:c.name||''}))+actions(bClose);
+  }else if(v==='out'){
+    h=`<h2>Este caderno foi desligado</h2><p>O acesso aos cadernos partilhados foi retirado por quem administra a app. As suas receitas continuam neste aparelho, mas deixam de se sincronizar.</p><p class="muted">Para guardar uma cópia, use “Exportar cópia”, no fundo da página.</p>`+actions(bClose);
+  }else if(v==='wait'){
+    h=`<h2>Convidar uma pessoa</h2><p class="muted">A ler a lista de pessoas…</p><p class="ferr" id="syncErr"></p>`+actions(bClose);
+  }else if(v==='keys'){
+    const p=people(), own=c.repo.split('/'), full=own[0]+'/'+CAD_REPO, u=(name,d,x)=>'https://github.com/settings/personal-access-tokens/new?'+new URLSearchParams({name,description:d,target_name:own[0],expires_in:'none',contents:x});
+    h=`<h2>${p.keys?'Trocar as chaves':'Preparar os convites'}</h2><p>${p.keys?'Apague primeiro as chaves antigas no GitHub e crie duas novas. Depois, reenvie o convite a cada pessoa.':'Faz-se uma só vez. Depois, basta escrever o nome de cada pessoa.'}</p>
+      <label>Nome do caderno principal<small>é o que as outras pessoas veem na lista</small><input id="kName" autocomplete="off" maxlength="40" value="${esc(p.base||'São')}"></label>
+      <ol class="how"><li><a class="btn ghost" href="${esc(u(CAD_REPO+'-gravar','A Minha App de Receitas: cadernos das pessoas convidadas','write'))}" target="_blank" rel="noopener">1. Criar a chave dos cadernos</a><br>Em “Repository access”, escolha <b>Only select repositories</b> e marque só <b>${CAD_REPO}</b>. Toque em <b>Generate token</b> e copie a chave.<label>Cole-a aqui<input id="kW" type="password" autocomplete="off" placeholder="github_pat_…"></label></li>
+      <li><a class="btn ghost" href="${esc(u(own[1]+'-ler','A Minha App de Receitas: consultar o caderno principal','read'))}" target="_blank" rel="noopener">2. Criar a chave de leitura</a><br>Escolha de novo <b>Only select repositories</b>, mas marque só <b>${esc(own[1])}</b>. Toque em <b>Generate token</b> e copie a chave.<label>Cole-a aqui<input id="kR" type="password" autocomplete="off" placeholder="github_pat_…"></label></li></ol><p class="ferr" id="syncErr" role="alert"></p>`
+      +actions(p.keys?'<button type="button" class="btn ghost" data-v="new">Voltar</button>':bClose,'<button type="button" class="btn primary" data-v="keysave">Verificar e guardar</button>');
   }else if(v==='new'){
-    h=`<h2>Convidar uma pessoa</h2><label>Nome<input id="nvName" autocomplete="off" value="${esc(arg||'')}"></label><div id="nvSteps"></div><p class="ferr" id="syncErr"></p>`+actions(bClose,'<button type="button" class="btn primary" data-v="create">Criar convite</button>')+
-      (others().length?`<p class="lab">Pessoas convidadas</p><ul class="cads">${others().map((o,i)=>`<li><span>${esc(o.name)}</span><button type="button" class="btn ghost" data-v="again" data-i="${i}">Ver convite</button><button type="button" class="btn ghost" data-v="drop" data-i="${i}">Retirar</button></li>`).join('')}</ul>`:'');
+    const p=people(); if(!p.keys){ syncView('keys'); return; }
+    const row=(n,b)=>`<li><span>${n}</span>${b}</li>`, bt=(v,d,t)=>`<button type="button" class="btn ghost" data-v="${v}" ${d}>${t}</button>`;
+    h=`<h2>Convidar uma pessoa</h2><label>Nome<input id="nvName" autocomplete="off" maxlength="40" enterkeyhint="done" value="${esc(arg||'')}"></label><p class="ferr" id="syncErr" role="alert"></p>`+actions(bClose,'<button type="button" class="btn primary" data-v="create">Criar convite</button>')+
+      (p.list.length||others().length?`<p class="lab">Pessoas convidadas</p><ul class="cads">${p.list.map(x=>{ const d=`data-d="${esc(x.dir)}"`; return x.off?row(esc(x.name)+' <small class="muted">(acesso retirado)</small>',bt('pback',d,'Repor')):row(esc(x.name),bt('pagain',d,'Ver convite')+bt('pdrop',d,'Retirar')); }).join('')}${others().map((o,i)=>row(esc(o.name)+' <small class="muted">(convite antigo)</small>',bt('again',`data-i="${i}"`,'Ver convite')+bt('drop',`data-i="${i}"`,'Retirar'))).join('')}</ul>`:'')
+      +'<p><button type="button" class="linkbtn" data-v="keys">Trocar as chaves</button></p>';
   }else if(v==='ready'){
-    h=`<h2>Convite para ${esc(fresh1.name)}</h2><p>Envie-o em privado, só a esta pessoa. Quem o tiver pode ver e alterar o caderno.</p>`+shareBox(inviteText(fresh1))+(fresh1.exp?`<p class="muted">A chave é válida até ${esc(fresh1.exp)}. Depois, crie um novo convite com o mesmo nome.</p>`:'')+actions('<button type="button" class="btn ghost" data-v="new">Voltar</button>',bClose);
+    h=`<h2>Convite para ${esc(fresh1.name)}</h2><p>Envie-o em privado, só a esta pessoa. ${fresh1.dir?'Quem o tiver pode ver os cadernos de todos e alterar este.':'Quem o tiver pode ver e alterar o caderno.'}</p>`+shareBox(inviteText(fresh1))+(fresh1.exp?`<p class="muted">A chave é válida até ${esc(fresh1.exp)}. Depois, crie um novo convite com o mesmo nome.</p>`:'')+actions('<button type="button" class="btn ghost" data-v="new">Voltar</button>',bClose);
   }
-  syncIn.innerHTML=h; if(v==='new'){ $('#nvName').oninput=nvSteps; nvSteps(); }
+  syncIn.innerHTML=h;
   if(!syncDlg.open) syncDlg.showModal(); syncDlg.scrollTop=0;
 }
 const pasteBox=()=>'<textarea id="invTxt" rows="4" aria-label="Convite" placeholder="https://…#convite=…"></textarea><p class="ferr" id="syncErr"></p>';
 const shareBox=t=>`<textarea id="shTxt" rows="6" readonly aria-label="Texto do convite">${esc(t)}</textarea><div class="srow"><button type="button" class="btn primary" data-v="copy">Copiar</button>${navigator.share?'<button type="button" class="btn ghost" data-v="share">Enviar…</button>':''}</div>`;
-const inviteText=o=>`Olá, ${o.name}! Preparei-lhe um caderno em A Minha App de Receitas. Só nós dois podemos abri-lo: é aí que guarda as suas receitas, e eu posso consultá-las.\n\nAbra este link no telefone e siga os passos:\n${inviteLink(o)}\n\nO convite é pessoal; por favor, não o reencaminhe.`;
-const nvRepo=()=>{ const n=norm($('#nvName').value).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40), c=ghCfg(); return n&&c?c.repo.split('/')[0]+'/receitas-'+n:''; };
-function nvSteps(){
-  const full=nvRepo(), box=$('#nvSteps'); if(!full){ box.innerHTML='<p class="muted">Escreva o nome para ver os passos seguintes.</p>'; return; }
-  const [o,r]=full.split('/'), name=$('#nvName').value.trim(), keep=$('#nvTok')?$('#nvTok').value:'', know=others().some(x=>x.repo===full);
-  const u1='https://github.com/new?'+new URLSearchParams({name:r,owner:o,visibility:'private',description:'Caderno de receitas'});
-  const u2='https://github.com/settings/personal-access-tokens/new?'+new URLSearchParams({name:r.slice(0,40),description:'A Minha App de Receitas',target_name:o,expires_in:'366',contents:'write'});
-  box.innerHTML=`<ol class="how">${know?'':`<li><a class="btn ghost" href="${esc(u1)}" target="_blank" rel="noopener">1. Criar o caderno no GitHub</a><br>Confirme que está “Private” e toque em <b>Create repository</b>.</li>`}
-    <li><a class="btn ghost" href="${esc(u2)}" target="_blank" rel="noopener">${know?'1':'2'}. Criar a chave</a><br>Em “Repository access”, escolha <b>Only select repositories</b> e marque só <b>${esc(r)}</b>. Toque em <b>Generate token</b> e copie a chave.</li>
-    <li><label>${know?'2':'3'}. Cole aqui a chave<small>fica só neste aparelho e no convite</small><input id="nvTok" type="password" autocomplete="off" placeholder="github_pat_…"></label></li></ol>`;
-  $('#nvTok').value=keep;
+const inviteText=o=>o.dir?`Olá, ${o.name}! Preparei-lhe um caderno em A Minha App de Receitas. É aí que guarda as suas receitas, e também pode consultar as das outras pessoas. Elas podem ver as suas, mas não alterá-las.\n\nAbra este link no telefone e siga os passos:\n${inviteLink(o)}\n\nO convite é pessoal; por favor, não o reencaminhe.`
+  :`Olá, ${o.name}! Preparei-lhe um caderno em A Minha App de Receitas. Só nós dois podemos abri-lo: é aí que guarda as suas receitas, e eu posso consultá-las.\n\nAbra este link no telefone e siga os passos:\n${inviteLink(o)}\n\nO convite é pessoal; por favor, não o reencaminhe.`;
+const dirOf=t=>norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+const pplInvite=x=>{ const c=ownCfg(), k=people().keys; return {name:x.name,repo:k.repo,dir:x.dir,token:k.k,base:c.repo,rk:k.r}; };
+const netErr=e=>new Error(e.status===401?'A chave deixou de ser válida. Use “Trocar as chaves”.':e.status?`O GitHub respondeu com um erro. Tente de novo. (Erro ${e.status})`:'Não foi possível falar com o GitHub. Verifique a internet.');
+/* Confirma que cada chave abre só o que deve, antes de a pôr nos convites */
+async function saveKeys(){
+  const err=t=>{ throw new Error(t); }, c=ownCfg(), principal=$('#kName').value.trim(), repo=c.repo.split('/')[0]+'/'+CAD_REPO, short=c.repo.split('/')[1], k=ghClean($('#kW').value), r=ghClean($('#kR').value), pat=/^github_pat_\w{20,}$/;
+  if(!principal) err('Escreva o nome do caderno principal.');
+  if(!pat.test(k)) err('Falta a chave 1, ou está incompleta. Deve começar por “github_pat_”.');
+  if(!pat.test(r)) err('Falta a chave 2, ou está incompleta. Deve começar por “github_pat_”.');
+  if(k===r) err('Colou a mesma chave duas vezes. São precisas duas chaves diferentes.');
+  if(k===c.token||r===c.token) err('Essa é a chave do seu próprio caderno. Crie as duas chaves novas.');
+  const opens=async(repo,token,n)=>{ try{ return await ghApi({repo,token},''); }catch(e){ if(e.status===401) err(`O GitHub não reconhece a chave ${n}. Copie-a de novo.`); if(e.status===404||e.status===403) return null; throw netErr(e); } };
+  const writes=async(repo,token)=>{ try{ await ghPost({repo,token},'/git/blobs',{content:'',encoding:'utf-8'}); return true; }catch(e){ if(e.status===403||e.status===404) return false; throw netErr(e); } };
+  const a=await opens(repo,k,1); if(!a) err(`A chave 1 não abre ${CAD_REPO}. Confirme que o marcou em “Repository access”.`);
+  if(!a.private) err(`O repositório ${CAD_REPO} está público. No GitHub, mude-o para “Private”.`);
+  if(await opens(c.repo,k,1)) err(`A chave 1 também abre ${short}. Apague-a no GitHub e crie outra, marcando só ${CAD_REPO}.`);
+  if(!await writes(repo,k)) err('A chave 1 não deixa gravar. Em “Permissions”, escolha “Contents: Read and write”.');
+  if(!await opens(c.repo,r,2)) err(`A chave 2 não abre ${short}. Confirme que o marcou em “Repository access”.`);
+  if(await writes(c.repo,r)) err('A chave 2 deixa alterar o seu caderno. Apague-a no GitHub e crie outra com “Contents: Read-only”.');
+  try{
+    await ghEdit({repo,token:k},'pessoas.json','Atualizar a lista de pessoas',v=>{ v.principal=principal; v.pessoas=v.pessoas||{}; });
+    await ghEdit({repo:c.repo,token:c.token},'cadernos.json','Guardar as chaves dos convites',v=>{ v.chaves=toB64(JSON.stringify({repo,k,r})); });
+    await pplSync(true);
+  }catch(e){ throw e.status?netErr(e):e; }
 }
-/* Confirma que a chave abre este caderno, e só este, antes de a entregar a alguém */
+async function pplSet(dir,fn){
+  try{ const v=await ghEdit(pplCfg(),'pessoas.json','Atualizar a lista de pessoas',v=>{ v.pessoas=v.pessoas||{}; fn(v.pessoas); }); pplKeep(v,people().keys); }
+  catch(e){ throw e.own?e:netErr(e); }
+}
 async function createInvite(){
-  const err=t=>{ throw new Error(t); }, name=$('#nvName').value.trim(), repo=nvRepo(), own=ghCfg();
-  if(!repo) err('Escreva o nome da pessoa.');
-  const token=ghClean($('#nvTok').value); if(!/^github_pat_\w{20,}$/.test(token)) err('A chave deve começar por “github_pat_”. Copie-a de novo no GitHub.');
-  if(repo.toLowerCase()===own.repo.toLowerCase()) err('Esse é o seu próprio caderno. Use outro nome.');
-  if(token===own.token) err('Essa é a chave do seu próprio caderno. Crie uma chave nova.');
-  const cfg={repo,token}, short=repo.split('/')[1]; let info;
-  try{ info=await ghApi(cfg,''); }catch(e){ err(e.status===401?'O GitHub não reconhece esta chave. Copie-a de novo.':e.status===404||e.status===403?`A chave não abre ${short}. Confirme que criou o caderno e que o marcou na chave.`:'Não foi possível falar com o GitHub. Verifique a internet.'); }
-  if(!info.private) err(`O caderno ${short} está público. No GitHub, mude-o para “Private” antes de convidar.`);
-  for(const x of [own.repo,...others().map(o=>o.repo)]) if(x.toLowerCase()!==repo.toLowerCase()){
-    let open=false; try{ await ghApi({repo:x,token},''); open=true; }catch(e){ if(e.status!==404&&e.status!==403) err('Não foi possível confirmar que a chave é segura. Tente de novo.'); }
-    if(open) err(`Esta chave também abre ${x.split('/')[1]}. Apague-a no GitHub e crie outra, marcando só ${short}.`); }
-  try{ await ghPost(cfg,'/git/blobs',{content:'',encoding:'utf-8'}); }
-  catch(e){ if(e.status===409||e.status===404){ try{ await ghPost(cfg,'/contents/data.json',{message:'Iniciar dados',content:btoa('{"recipes":[],"deleted":{}}')},'PUT'); }catch(x){ err('A chave não tem permissão para gravar. Em “Permissions”, escolha “Contents: Read and write”.'); } }
-    else err(e.status===403?'A chave não tem permissão para gravar. Em “Permissions”, escolha “Contents: Read and write”.':'Não foi possível falar com o GitHub. Tente de novo.'); }
-  const o={name,repo,token}; localStorage.setItem(OTHERS_KEY,JSON.stringify([...others().filter(x=>x.repo!==repo),o].sort((a,b)=>a.name.localeCompare(b.name,'pt'))));
-  const d=new Date(Date.now()+365*864e5); fresh1={...o,exp:'cerca de '+d.toLocaleDateString('pt-PT',{month:'long',year:'numeric'})+', se manteve o prazo sugerido'};
+  const own=t=>{ const e=new Error(t); e.own=true; throw e; }, name=$('#nvName').value.trim().replace(/\s+/g,' '), dir=dirOf(name);
+  if(!dir) own('Escreva o nome da pessoa.');
+  if(dir===dirOf(people().base)) own(`«${people().base}» é o nome do caderno principal. Use outro nome.`);
+  await pplSet(dir,P=>{ if(Object.hasOwn(P,dir)) own(P[dir].retirado?`${P[dir].nome} já teve um caderno. Use “Repor”, na lista.`:`Já há um caderno com o nome ${P[dir].nome}. Use “Ver convite”, na lista, ou acrescente um apelido.`); P[dir]={nome:name,desde:Date.now()}; });
+  fresh1=pplInvite({name,dir});
 }
 async function acceptInvite(){
-  const {repo,token,name}=invite, cur=ghCfg(); let rem=null;
+  const {repo,token,name,dir,base,rk}=invite, cur=ghCfg(), x={repo,token,...(dir?{dir,base,rk}:{})}; let rem=null;
   try{ await ghApi({repo,token},''); }catch(e){ throw new Error(e.status===401||e.status===404||e.status===403?'Este convite já não é válido. Peça um novo.':'Não foi possível ligar. Verifique a internet e tente de novo.'); }
-  if(!cur){ /* receitas de exemplo por mexer: não vão para um caderno que já tem receitas */
-    try{ rem=JSON.parse(await ghApi({repo,token},'/contents/data.json',{},'text')); }catch(e){ if(e.status!==404&&e.status!==409) throw new Error('Não foi possível ler o caderno. Tente de novo.'); }
-    if(rem&&rem.recipes.length) for(const r of recipes.filter(r=>/^ex-/.test(r.id)&&!r.updated)){ await delRec(r.id); idx.delete(r.id); recipes=recipes.filter(x=>x!==r); } }
-  localStorage.setItem(GH_KEY,JSON.stringify(cur?{...cur,token}:{repo,token,name,invited:true}));
-  renderAll(); ghSync(true);
+  if(dir){ let v=null; try{ v=await ghJson({repo,token},'pessoas.json'); }catch(e){ throw new Error('Não foi possível ligar. Verifique a internet e tente de novo.'); }
+    if(v&&v.pessoas&&v.pessoas[dir]&&v.pessoas[dir].retirado) throw new Error('Este convite já não é válido. Peça um novo.'); }
+  if(!cur){ /* receitas de exemplo por mexer: não vão para o caderno de uma pessoa convidada, nem para um que já tem receitas */
+    try{ rem=JSON.parse(await ghApi({repo,token},'/contents/'+pre(x)+'data.json',{},'text')); }catch(e){ if(e.status!==404&&e.status!==409) throw new Error('Não foi possível ler o caderno. Tente de novo.'); }
+    if(dir||rem&&rem.recipes.length) for(const r of recipes.filter(r=>/^ex-/.test(r.id)&&!r.updated)){ await delRec(r.id); idx.delete(r.id); recipes=recipes.filter(x=>x!==r); } }
+  localStorage.setItem(GH_KEY,JSON.stringify(cur?{...cur,...x}:{...x,name,invited:true}));
+  pplAt=0; renderAll(); ghSync(true);
 }
-function openInvite(t){ invite=readInvite(t); if(/^#convite=/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
+function openInvite(t){ invite=readInvite(t); if(INV.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
   if(!invite){ syncView('paste'); $('#syncErr').textContent='Este convite está incompleto. Copie-o de novo.'; return; }
   syncView(isIOS&&!standalone()&&!ghCfg()?'ios':'accept'); }
 const goView=repo=>{ try{ repo?sessionStorage.setItem(VIEW_KEY,repo):sessionStorage.removeItem(VIEW_KEY); }catch(e){} history.replaceState(null,'',location.pathname+location.search); location.reload(); };
@@ -2944,20 +3021,25 @@ syncIn.onclick=async e=>{
   else if(v==='copy') copyText($('#shTxt').value,b);
   else if(v==='copyinv') copyText(inviteLink(invite),b);
   else if(v==='share') navigator.share({text:$('#shTxt').value}).catch(()=>{});
-  else if(v==='create'||v==='doaccept'){ const t=b.textContent; b.disabled=true; b.textContent='A verificar…'; bad('');
-    try{ if(v==='create'){ await createInvite(); syncView('ready'); } else{ await acceptInvite(); syncView('done'); } }catch(x){ bad(x.message); b.disabled=false; b.textContent=t; } }
+  else if(v==='create'||v==='doaccept'||v==='keysave'){ const t=b.textContent; b.disabled=true; b.textContent='A verificar…'; bad('');
+    try{ if(v==='create'){ await createInvite(); syncView('ready'); } else if(v==='keysave'){ await saveKeys(); syncView('new'); } else{ await acceptInvite(); syncView('done'); } }catch(x){ bad(x.message); b.disabled=false; b.textContent=t; } }
   else if(v==='install'){ const i=installEv; installEv=null; syncDlg.close(); if(i) i.prompt(); }
   else if(v==='again'){ fresh1=o; syncView('ready'); }
+  else if(v==='pagain'){ fresh1=pplInvite(people().list.find(x=>x.dir===b.dataset.d)); syncView('ready'); }
+  else if(v==='pdrop'||v==='pback'){ const x=people().list.find(x=>x.dir===b.dataset.d), off=v==='pdrop';
+    if(off&&!confirm(`Retirar o acesso de ${x.name}?\n\nA app dessa pessoa deixa de se sincronizar e de consultar os cadernos. As receitas dela não se apagam, e pode repor o acesso mais tarde.\n\nSe o convite tiver ido parar a mãos erradas, use antes “Trocar as chaves”.`)) return;
+    b.disabled=true; try{ await pplSet(x.dir,P=>{ if(!P[x.dir]) P[x.dir]={nome:x.name}; if(off) P[x.dir].retirado=Date.now(); else delete P[x.dir].retirado; }); syncView('new'); if(!off) toast(`Reenvie o convite a ${x.name}`); }catch(e){ bad(e.message); b.disabled=false; } }
   else if(v==='drop'){ if(!confirm(`Retirar o caderno de ${o.name} desta lista?\n\nAs receitas e o acesso dessa pessoa não mudam. Para lhe retirar o acesso, apague a chave no GitHub.`)) return;
-    localStorage.setItem(OTHERS_KEY,JSON.stringify(others().filter(x=>x.repo!==o.repo))); try{ indexedDB.deleteDatabase(viewDB(o.repo)); }catch(x){} cadUI(); syncView('new'); }
+    localStorage.setItem(OTHERS_KEY,JSON.stringify(others().filter(x=>x.repo!==o.repo))); try{ indexedDB.deleteDatabase(viewDB(cid(o))); }catch(x){} cadUI(); syncView('new'); }
   else if(v==='hname'){ const n=(b.dataset.n||$('#hName').value).trim().replace(/\s+/g,' '); if(!nameKey(n)){ bad('Escreva o nome do utilizador.'); return; } hideJoin(n); syncDlg.close(); ghSync(true); }
   else if(v==='hstop'){ hideSync=null; hideStore(); syncDlg.close(); renderAll(); toast('As escondidas ficam agora só neste aparelho'); }
   else if(v==='mcsave'){ const t=b.textContent; b.disabled=true; b.textContent='A verificar…'; bad('');
     try{ if(await saveManual()){ syncDlg.close(); toast('Ligado. A receber as receitas…'); ghSync(true); return; } }catch(x){ bad(x.message); } b.disabled=false; b.textContent=t; }
-  else if(v==='mcoff'){ if(!confirm('Desligar a sincronização neste aparelho? As receitas ficam aqui.')) return; localStorage.removeItem(GH_KEY); ghSay('Sincronização','off'); cadUI(); renderAll(); syncDlg.close(); }
+  else if(v==='mcoff'){ if(!confirm('Desligar a sincronização neste aparelho? As receitas ficam aqui.')) return; localStorage.removeItem(GH_KEY); localStorage.removeItem(PEOPLE_KEY); pplAt=0; ghSay('Sincronização','off'); cadUI(); renderAll(); syncDlg.close(); }
   else syncView(v);
 };
 syncIn.addEventListener('keydown',e=>{ if(e.key==='Enter'&&/^mc/.test(e.target.id)){ e.preventDefault(); syncIn.querySelector('[data-v="mcsave"]').click(); }
+  if(e.key==='Enter'&&e.target.id==='nvName'){ e.preventDefault(); syncIn.querySelector('[data-v="create"]').click(); }
   if(e.key==='Enter'&&e.target.id==='hName'){ e.preventDefault(); syncIn.querySelector('.actions [data-v="hname"]').click(); } });
 /* Configuração manual: aceita o caderno e a chave em várias formas e verifica-os antes de ligar */
 const cfgRepo=t=>{ t=String(t||'').replace(/[\u200B\uFEFF]/g,'').trim().replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i,'').replace(/[?#].*$/,'').replace(/\s+/g,'').replace(/^\/+|\/+$/g,'');
@@ -2967,7 +3049,8 @@ function cfgToken(t,repo){ const x=String(t||'').replace(/[\s\u200B\uFEFF]+/g,''
 async function saveManual(){
   const err=t=>{ throw new Error(t); }, c=ghCfg(), repo=cfgRepo($('#mcRepo').value), raw=$('#mcTok').value.trim();
   if(!repo) err('O nome do caderno deve ter esta forma: 7678rod/receitas-dados.');
-  const same=!!c&&c.repo.toLowerCase()===repo.toLowerCase(), token=raw?cfgToken(raw,repo):same?c.token:'';
+  const same=!!c&&c.repo.toLowerCase()===repo.toLowerCase(); if(!same&&repo.split('/')[1].toLowerCase()===CAD_REPO) err('Para ligar o caderno de uma pessoa convidada, use “Colar um convite”.');
+  const token=raw?cfgToken(raw,repo):same?c.token:'';
   if(!token) err(raw?'Isto não parece uma chave do GitHub: ela começa por “github_pat_”. A password da conta não serve.':'Cole a chave.');
   const cfg={repo,token}, short=repo.split('/')[1];
   try{ await ghApi(cfg,''); }
@@ -2977,18 +3060,19 @@ async function saveManual(){
   if(!db) err('Este navegador não deixa guardar as receitas. Saia da navegação privada e tente de novo.');
   if(c&&!same&&!confirm('Atenção: as receitas deste aparelho vão juntar-se às do outro caderno. Continuar?')) return false;
   const n={...(same?c:{}),repo,token}; if(short==='receitas-dados') delete n.invited; /* a chave do caderno base é a de quem administra */
-  localStorage.setItem(GH_KEY,JSON.stringify(n)); cadUI(); renderAll(); return true;
+  if(!same) localStorage.removeItem(PEOPLE_KEY); pplAt=0; localStorage.setItem(GH_KEY,JSON.stringify(n)); cadUI(); renderAll(); return true;
 }
 $('#ghBtn').onclick=()=>syncView('home');
 $('#cloud').onclick=()=>{ if(!ghCfg()) syncView('home'); else if(ghBusy) toast($('#ghBtn').textContent); else ghSync(true); };
-$('#devBtn').onclick=()=>syncView('device'); $('#invBtn').onclick=()=>syncView('new');
-/* Seletor de cadernos ao lado do título: só no aparelho de quem administra, que tem a lista de pessoas convidadas */
+$('#devBtn').onclick=()=>syncView('device'); $('#invBtn').onclick=async()=>{ if(people().keys){ syncView('new'); pplSync(true).then(()=>{ if(syncDlg.open&&$('#nvName')&&!$('#nvName').value&&!syncIn.querySelector(':disabled')) syncView('new'); }).catch(()=>{}); return; }
+  syncView('wait'); try{ await pplSync(true); if(syncDlg.open) syncView('new'); }catch(e){ if($('#syncErr')) $('#syncErr').textContent=netErr(e).message; } };
+/* Seletor de cadernos ao lado do título */
 const cadBtn=$('#cadBtn'), cadMenu=$('#cadMenu');
 function cadOpen(on){ cadMenu.hidden=!on; cadBtn.setAttribute('aria-expanded',on); }
 function cadUI(){
-  let c=null; try{ c=JSON.parse(localStorage.getItem(GH_KEY)); }catch(e){} const adm=!!c&&!c.invited, L=adm?others():[];
+  const c=ownCfg(), adm=!!c&&!c.invited&&!c.dir, L=cads();
   $('#shareLinks').hidden=!c||RO; $('#invWrap').hidden=!adm; cadBtn.hidden=!L.length; if(!L.length) cadOpen(false);
-  cadMenu.innerHTML=`<button type="button" data-r=""${RO?'':' aria-current="true"'}><span>O meu caderno</span>${RO?'':'<span>✓</span>'}</button><p>Consultar, sem editar</p>`+L.map(o=>{ const on=RO&&VIEW.repo===o.repo; return `<button type="button" data-r="${esc(o.repo)}"${on?' aria-current="true"':''}><span>${esc(o.name)}</span>${on?'<span>✓</span>':''}</button>`; }).join('');
+  cadMenu.innerHTML=`<button type="button" data-r=""${RO?'':' aria-current="true"'}><span>O meu caderno</span>${RO?'':'<span>✓</span>'}</button><p>Consultar, sem editar</p>`+L.map(o=>{ const on=RO&&cid(VIEW)===cid(o); return `<button type="button" data-r="${esc(cid(o))}"${on?' aria-current="true"':''}><span>${esc(o.name)}</span>${on?'<span>✓</span>':''}</button>`; }).join('');
 }
 cadBtn.onclick=()=>cadOpen(cadMenu.hidden);
 cadMenu.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(b.getAttribute('aria-current')) cadOpen(false); else goView(b.dataset.r); };
@@ -2996,7 +3080,7 @@ document.addEventListener('pointerdown',e=>{ if(!cadMenu.hidden&&!e.target.close
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!cadMenu.hidden){ cadOpen(false); cadBtn.focus(); } });
 syncDlg.addEventListener('close',cadUI); cadUI();
 if(RO){ document.body.classList.add('ro'); $('#roName').textContent=VIEW.name; $('#roBar').hidden=false; $('#roBack').onclick=()=>goView(''); }
-window.addEventListener('hashchange',()=>{ if(/^#convite=/.test(location.hash)&&!RO) openInvite(location.hash); });
+window.addEventListener('hashchange',()=>{ if(INV.test(location.hash)&&!RO) openInvite(location.hash); });
 window.addEventListener('online',()=>ghSoon(300));
 /* Ao abrir a app, verifica logo; ao sair, envia o que estiver pendente; com a app aberta, verifica a cada minuto */
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ ghTick=Date.now(); ghSoon(200); } else if(ghTimer) ghSync(); });
@@ -3015,7 +3099,7 @@ async function verCheck(){
     const url=location.pathname+location.search, r=await fetch(url,{method:'HEAD',cache:'no-store'}), lm=Date.parse(r.headers.get('last-modified')||'');
     if(!r.ok||!lm||lm<=verMine+1000) return;
     if(!(await fetch(url,{cache:'reload'})).ok) return; /* renova a cópia guardada */
-    const idle=()=>!verTouched&&!ghBusy&&curId===null&&!document.querySelector('dialog[open]')&&!/^#convite=/.test(location.hash);
+    const idle=()=>!verTouched&&!ghBusy&&curId===null&&!document.querySelector('dialog[open]')&&!INV.test(location.hash);
     if(sessionStorage.getItem(VER_KEY)!==String(lm)){
       for(let i=0;i<20&&ghBusy&&!verTouched;i++) await new Promise(f=>setTimeout(f,500));
       if(idle()){ sessionStorage.setItem(VER_KEY,String(lm)); location.reload(); return; }
@@ -3040,7 +3124,7 @@ setTimeout(verCheck,1500); setInterval(()=>{ if(document.visibilityState==='visi
   route();
   upgradePhotos().catch(()=>{}).then(()=>ghSync());
   if(RO) return;
-  const inv=/^#convite=/.test(location.hash)&&location.hash;
+  const inv=INV.test(location.hash)&&location.hash;
   if(inv) openInvite(inv); else if(fresh&&!ghCfg()&&standalone()) syncView('start');
   setTimeout(()=>offerSaoImport().catch(()=>{}),400);
 })();
