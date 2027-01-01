@@ -735,7 +735,7 @@ function guessDiet(r){
   if(lines.some(l=>NONVEG_RE.test(l))) return 'nonveg';
   return (r.ingredients||[]).length?'veg':'';
 }
-/* Receitas escondidas: só neste aparelho ou, se ele tiver um nome, em todos os que têm o mesmo nome. Não altera as receitas.
+/* Receitas escondidas: só neste aparelho ou, se ele tiver um utilizador indicado, em todos os aparelhos desse utilizador. Não altera as receitas.
    Compara palavras inteiras, no singular ou no plural, só no título e nos ingredientes. */
 const HIDE_KEY='receitas-esconder', hideIdx=new Map();
 const sing=w=>w.length<4?w:w.replace(/(oes|aes|aos)$/,'ao').replace(/([aou])is$/,'$1l').replace(/eis$/,'el').replace(/([aeo])res$/,'$1r').replace(/zes$/,'z').replace(/ns$/,'m').replace(/([^s])s$/,'$1');
@@ -751,13 +751,14 @@ const byWord=r=>hideWords.some(w=>hasWord(r,w));
 const HIDE_ONE='receitas-esconder-uma'; let hideOne={};
 try{ const v=JSON.parse(localStorage.getItem(HIDE_ONE)); if(v&&typeof v==='object'&&!Array.isArray(v)) hideOne=v; }catch(e){}
 const isHidden=r=>Object.hasOwn(hideOne,r.id)?hideOne[r.id]===1:byWord(r);
-/* Sincronização das escondidas entre aparelhos com o mesmo nome (ficheiro escondidas.json do caderno).
+/* Sincronização das escondidas entre os aparelhos do mesmo utilizador (ficheiro escondidas.json do caderno, onde a chave
+   "aparelhos" guarda os utilizadores; conserva-se por compatibilidade).
    Cada escolha leva a sua hora (t): ao juntar dois aparelhos, vale a mais recente. d: há mudanças por enviar. */
 const HIDE_SYNC='receitas-esconder-sinc', HIDE_NAMES='receitas-esconder-nomes'; let hideSync=null, hideNames=[];
 try{ const v=JSON.parse(localStorage.getItem(HIDE_SYNC)); if(v&&v.name&&v.w&&v.o) hideSync=v; }catch(e){}
 try{ const v=JSON.parse(localStorage.getItem(HIDE_NAMES)); if(Array.isArray(v)) hideNames=v.filter(n=>typeof n==='string'); }catch(e){}
 const nameKey=n=>norm(n).trim().replace(/\s+/g,' '), hideShared=()=>!!(hideSync&&ghCfg());
-const hideHere=()=>hideShared()?`nos aparelhos «${hideSync.name}»`:'neste aparelho';
+const hideHere=()=>hideShared()?`para o utilizador «${hideSync.name}»`:'neste aparelho';
 function hideStore(){ try{ localStorage.setItem(HIDE_KEY,JSON.stringify(hideWords)); localStorage.setItem(HIDE_ONE,JSON.stringify(hideOne)); if(hideSync) localStorage.setItem(HIDE_SYNC,JSON.stringify(hideSync)); else localStorage.removeItem(HIDE_SYNC); return true; }catch(e){ return false; } }
 /* Regista a hora do que mudou desde a última vez */
 function hideStamp(){
@@ -770,7 +771,7 @@ function hideStamp(){
   if(ch){ hideSync.d=true; hideSync.n=(hideSync.n||0)+1; }
 }
 function hideSave(){ hideStamp(); if(!hideStore()) alert('Não foi possível guardar esta escolha neste aparelho.'); if(hideSync&&hideSync.d&&!RO) ghSoon(); }
-/* Dá um nome a este aparelho. À primeira, as escolhas juntam-se; ao passar para outro nome já existente, ficam as desse nome */
+/* Indica o utilizador deste aparelho. À primeira, as escolhas juntam-se; ao passar para outro nome já existente, ficam as desse nome */
 function hideJoin(name){
   const known=hideNames.find(n=>nameKey(n)===nameKey(name));
   if(hideSync&&nameKey(hideSync.name)===nameKey(name)) return;
@@ -964,8 +965,8 @@ function renderHides(){
   const n=recipes.filter(isHidden).length; if(!n) peek=false;
   $('#hides').innerHTML=hideWords.map((w,i)=>`<div class="hword"><span>${esc(w)}</span><em>${recipes.filter(r=>hasWord(r,w)).length}</em><button type="button" data-unhide="${i}" aria-label="Voltar a mostrar receitas com ${esc(w)}">×</button></div>`).join('')
     +(n?`<button type="button" class="linkbtn" data-peek>${peek?'Voltar às outras receitas':n===1?'Ver a receita escondida':`Ver as ${n} receitas escondidas`}</button>`:'')
-    +`<p>${hideShared()?'Sincronizadas entre os aparelhos com o mesmo nome':'Só neste aparelho'}; as receitas não são apagadas. No telemóvel, também pode deslizar um cartão para o lado.</p>`
-    +(RO?'':`<button type="button" class="linkbtn" data-hsync>${hideShared()?`Nome deste aparelho: <b>${esc(hideSync.name)}</b>`:'Sincronizar as escondidas'}</button>`);
+    +`<p>${hideShared()?'Sincronizadas entre os aparelhos deste utilizador':'Só neste aparelho'}; as receitas não são apagadas. No telemóvel, também pode deslizar um cartão para o lado.</p>`
+    +(RO?'':`<button type="button" class="linkbtn" data-hsync>${hideShared()?`Nome do utilizador: <b>${esc(hideSync.name)}</b>`:'Sincronizar as escondidas'}</button>`);
 }
 function setHides(list){
   hideWords=list; peek=false; recipes.forEach(r=>{ if(isHidden(r)) sel.delete(r.id); });
@@ -2852,14 +2853,14 @@ function syncView(v,arg){
   if(v==='close'){ syncDlg.close(); return; }
   if(v==='home'){
     h=`<h2>Sincronização</h2><p class="muted" id="syncSt">${c?esc($('#ghBtn').textContent):'As receitas estão só neste aparelho.'}</p><div class="choices">`+
-      (c?choice('now','Sincronizar agora','Envia e recebe as alterações deste caderno.')+(RO?'':choice('hides','Receitas escondidas',hideSync?`Partilhadas nos aparelhos «${esc(hideSync.name)}».`:'Mostrar as mesmas em vários aparelhos.')):choice('paste','Colar um convite','Recebeu um convite? Liga este aparelho ao seu caderno.'))+'</div>'+
+      (c?choice('now','Sincronizar agora','Envia e recebe as alterações deste caderno.')+(RO?'':choice('hides','Receitas escondidas',hideSync?`Utilizador: «${esc(hideSync.name)}».`:'Esconder as mesmas em todos os aparelhos de um utilizador.')):choice('paste','Colar um convite','Recebeu um convite? Liga este aparelho ao seu caderno.'))+'</div>'+
       (RO?'':'<p><button type="button" class="linkbtn" data-v="manual">Configuração manual</button></p>')+actions(bClose);
   }else if(v==='hides'){
     const cur=hideSync?nameKey(hideSync.name):'', L=hideNames.filter(n=>nameKey(n)!==cur);
     h=!c?`<h2>Sincronizar as escondidas</h2><p>Primeiro, ligue este aparelho ao caderno, para as escolhas ficarem guardadas fora dele.</p>`+actions(bClose,'<button type="button" class="btn primary" data-v="paste">Colar um convite</button>')
-     :`<h2>Sincronizar as escondidas</h2><p>Os aparelhos deste caderno com o mesmo nome escondem as mesmas receitas.</p>${hideSync?`<p>Este aparelho chama-se <b>${esc(hideSync.name)}</b>.</p>`:''}`
-      +(L.length?`<p class="lab">${hideSync?'Passar a usar':'Usar um nome que já existe'}</p><div class="srow">${L.map(n=>`<button type="button" class="btn ghost" data-v="hname" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>${hideSync?'<p class="muted">Ficam as escolhas desse nome, em vez das que estão agora neste aparelho.</p>':''}`:'')
-      +`<label>${L.length||hideSync?'Outro nome':'Nome'}<input id="hName" autocomplete="off" maxlength="40" enterkeyhint="done" placeholder="ex.: Mãe"></label><p class="ferr" id="syncErr"></p>`
+     :`<h2>Sincronizar as escondidas</h2><p>Indique o nome do utilizador. As receitas que esconder ficam escondidas em todos os aparelhos onde usar esse nome.</p>${hideSync?`<p>Utilizador atual: <b>${esc(hideSync.name)}</b>.</p>`:''}`
+      +(L.length?`<p class="lab">${hideSync?'Mudar para outro utilizador':'Escolher um utilizador que já existe'}</p><div class="srow">${L.map(n=>`<button type="button" class="btn ghost" data-v="hname" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>${hideSync?'<p class="muted">Ficam as escolhas desse utilizador, em vez das que estão agora neste aparelho.</p>':''}`:'')
+      +`<label>${L.length||hideSync?'Novo utilizador':'Nome do utilizador'}<input id="hName" autocomplete="off" maxlength="40" enterkeyhint="done" placeholder="ex.: Mãe"></label><p class="ferr" id="syncErr"></p>`
       +(hideSync?'<p><button type="button" class="linkbtn" data-v="hstop">Deixar de sincronizar neste aparelho</button></p>':'')
       +actions(bClose,'<button type="button" class="btn primary" data-v="hname">Guardar</button>');
   }else if(v==='manual'){
@@ -2949,7 +2950,7 @@ syncIn.onclick=async e=>{
   else if(v==='again'){ fresh1=o; syncView('ready'); }
   else if(v==='drop'){ if(!confirm(`Retirar o caderno de ${o.name} desta lista?\n\nAs receitas e o acesso dessa pessoa não mudam. Para lhe retirar o acesso, apague a chave no GitHub.`)) return;
     localStorage.setItem(OTHERS_KEY,JSON.stringify(others().filter(x=>x.repo!==o.repo))); try{ indexedDB.deleteDatabase(viewDB(o.repo)); }catch(x){} cadUI(); syncView('new'); }
-  else if(v==='hname'){ const n=(b.dataset.n||$('#hName').value).trim().replace(/\s+/g,' '); if(!nameKey(n)){ bad('Escreva um nome.'); return; } hideJoin(n); syncDlg.close(); ghSync(true); }
+  else if(v==='hname'){ const n=(b.dataset.n||$('#hName').value).trim().replace(/\s+/g,' '); if(!nameKey(n)){ bad('Escreva o nome do utilizador.'); return; } hideJoin(n); syncDlg.close(); ghSync(true); }
   else if(v==='hstop'){ hideSync=null; hideStore(); syncDlg.close(); renderAll(); toast('As escondidas ficam agora só neste aparelho'); }
   else if(v==='mcsave'){ const t=b.textContent; b.disabled=true; b.textContent='A verificar…'; bad('');
     try{ if(await saveManual()){ syncDlg.close(); toast('Ligado. A receber as receitas…'); ghSync(true); return; } }catch(x){ bad(x.message); } b.disabled=false; b.textContent=t; }
