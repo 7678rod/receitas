@@ -917,9 +917,13 @@ function matchesSearch(r){
 const NOCOURSE='Sem tipo indicado';
 const courseOf=r=>(r.course||'').trim()||NOCOURSE;
 const SORT_KEY='receitas-ordem';
-/* Ordenação: por título ou pela data em que a receita foi acrescentada */
+/* Ordenação: por título ou pela data em que a receita foi acrescentada ou alterada pela última vez */
 const byTitle=(a,b)=>(a.title||'').localeCompare(b.title||'','pt-PT');
-const SORTS={az:byTitle,new:(a,b)=>(b.created||0)-(a.created||0)||byTitle(a,b),old:(a,b)=>(a.created||0)-(b.created||0)||byTitle(a,b)};
+/* Data que conta para "Mais recentes" e "Mais antigas": a da última alteração, seja qual for, ou a de criação, se nunca foi alterada.
+   Até 28/12/2026, 20h43 UTC, "updated" vem de revisões automáticas de todo o caderno, não de edições; aí vale a data de criação. */
+const EDITS_FROM=Date.UTC(2026,11,28,20,43);
+const lastTouched=r=>Math.max(r.created||0,(r.updated||0)>=EDITS_FROM?r.updated:0);
+const SORTS={az:byTitle,new:(a,b)=>lastTouched(b)-lastTouched(a)||byTitle(a,b),old:(a,b)=>lastTouched(a)-lastTouched(b)||byTitle(a,b)};
 let sortBy='az';
 try{ const v=localStorage.getItem(SORT_KEY); if(v&&SORTS.hasOwnProperty(v)) sortBy=v; }catch(e){}
 $('#sort').value=sortBy;
